@@ -9,19 +9,17 @@ import { getAgencyBySlug, getVerticalBySlug, logAnalyticsEvent } from '../../lib
 const slug = Astro.params.slug || '';
 const agency = await getAgencyBySlug(slug);
 
-if (!agency || (agency.status !== 'published' && Astro.locals.user?.role !== 'admin')) {
+if (!agency || agency.status !== 'published') {
   return new Response('Agency not found.', { status: 404 });
 }
 
-if (agency.status === 'published' && Astro.locals.user?.role !== 'admin') {
-  await logAnalyticsEvent({
-    agencyId: agency.id,
-    eventType: 'profile_view',
-    sourcePath: `/agencies/${agency.slug}/`,
-    referrer: Astro.request.headers.get('referer') || '',
-    userAgent: (Astro.request.headers.get('user-agent') || '').slice(0, 200),
-  });
-}
+await logAnalyticsEvent({
+  agencyId: agency.id,
+  eventType: 'profile_view',
+  sourcePath: `/agencies/${agency.slug}/`,
+  referrer: Astro.request.headers.get('referer') || '',
+  userAgent: (Astro.request.headers.get('user-agent') || '').slice(0, 200),
+});
 
 const primaryVertical = agency.verticals[0] || 'healthcare';
 const primaryVerticalMeta = await getVerticalBySlug(primaryVertical);
