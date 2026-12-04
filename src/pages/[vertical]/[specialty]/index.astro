@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import DirectoryBrowser from '../../../components/DirectoryBrowser.astro';
-import { buildItemListJsonLd } from '../../../lib/directory';
+import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '../../../lib/directory';
 import {
   getPublishedAgencies,
   getVerticalBySlug,
@@ -26,17 +26,22 @@ const filteredAgencies = sortHydratedAgenciesForContext(
   specialty.slug
 );
 
-const siteOrigin = Astro.site ? Astro.site.toString() : 'https://findmyagency.example';
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://pickmyagency.com';
 const canonicalPath = `/${vertical.slug}/${specialty.slug}/`;
 const pageUrl = new URL(canonicalPath, siteOrigin).toString();
 const itemListSchema = buildItemListJsonLd(specialty.title, pageUrl, filteredAgencies, siteOrigin);
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: 'Home', url: `${siteOrigin}/` },
+  { name: vertical.shortName, url: `${siteOrigin}/${vertical.slug}/` },
+  { name: specialty.shortLabel, url: pageUrl },
+]);
 ---
 
 <BaseLayout
-  title={`${specialty.title} (2026) | FindMyAgency`}
+  title={`${specialty.title} (2026) | PickMyAgency`}
   description={specialty.description}
   canonicalPath={canonicalPath}
-  jsonLd={[itemListSchema]}
+  jsonLd={[itemListSchema, breadcrumbSchema]}
 >
   <section class="bg-editorial-grid border-b border-[#E5E4DE] bg-[#F5F4F0]">
     <div class="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-10">

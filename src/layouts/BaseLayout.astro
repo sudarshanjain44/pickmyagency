@@ -7,12 +7,22 @@ interface Props {
   title: string;
   description: string;
   canonicalPath?: string;
+  ogImage?: string;
+  noindex?: boolean;
   jsonLd?: Array<Record<string, unknown> | null>;
 }
 
-const { title, description, canonicalPath, jsonLd = [] } = Astro.props;
-const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://findmyagency.example';
+const {
+  title,
+  description,
+  canonicalPath,
+  ogImage = '/images/hero-discovery.jpg',
+  noindex = false,
+  jsonLd = [],
+} = Astro.props;
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://pickmyagency.com';
 const canonicalUrl = canonicalPath ? `${siteOrigin}${canonicalPath}` : `${siteOrigin}${Astro.url.pathname}`;
+const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteOrigin}${ogImage}`;
 const validSchemas = jsonLd.filter(Boolean);
 const user = Astro.locals.user;
 const currentPath = Astro.url.pathname;
@@ -25,11 +35,18 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:site_name" content="PickMyAgency" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

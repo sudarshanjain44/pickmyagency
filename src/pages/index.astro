@@ -4,14 +4,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import AgencyCard from "../components/AgencyCard.astro";
 import Icon from "../components/Icon.astro";
 import { getLocationFlag } from "../lib/location";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from "../lib/directory";
 import {
   getAllVerticals,
   getPublishedAgencies,
   type HydratedAgency,
 } from "../lib/queries";
 
-const allVerticals = await getAllVerticals();
-const allAgencies = await getPublishedAgencies();
+const allVerticals = getAllVerticals();
+const allAgencies = getPublishedAgencies();
 const allGuides = await getCollection("guides");
 
 const activeVerticals = allVerticals.filter((v) => v.status === "active");
@@ -210,12 +211,16 @@ const hubBannerMap: Record<string, string> = {
   "ai-agents": "/images/hub-ai-agents.jpg",
   marketing: "/images/hub-marketing.svg",
 };
+
+const siteOrigin = Astro.site ? Astro.site.toString() : "https://pickmyagency.com";
+const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(siteOrigin)];
 ---
 
 <BaseLayout
-  title="FindMyAgency — Hire a Professional Agency for Your Business"
+  title="PickMyAgency — Hire a Professional Agency for Your Business"
   description="Hire vetted engineering, AI, and marketing agencies backed by public reviews, compliance proof, and confirmed headquarters—zero pay-to-play rankings."
   canonicalPath="/"
+  jsonLd={siteSchemas}
 >
   <!-- Architectural Split Hero -->
   <section class="bg-editorial-grid relative overflow-hidden border-b border-[#E5E4DE] bg-[#F5F4F0]">
@@ -329,7 +334,7 @@ const hubBannerMap: Record<string, string> = {
           <div class="relative overflow-hidden rounded-xl border border-slate-100 bg-[#F5F4F0]">
             <img
               src="/images/hero-discovery.jpg"
-              alt="FindMyAgency curated technical agency discovery illustration"
+              alt="PickMyAgency curated technical agency discovery illustration"
               class="aspect-video w-full object-cover"
             />
           </div>

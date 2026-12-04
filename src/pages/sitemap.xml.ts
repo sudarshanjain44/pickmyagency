@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import { getAllVerticals, getPublishedAgencies } from '../lib/queries';
 
 export const GET: APIRoute = async ({ site }) => {
-  const origin = (site ? site.toString() : 'https://findmyagency.example').replace(/\/$/, '');
+  const origin = (site ? site.toString() : 'https://pickmyagency.com').replace(/\/$/, '');
   const verticals = (await getAllVerticals()).filter((v) => v.status === 'active');
   const agencies = await getPublishedAgencies();
   const guides = await getCollection('guides');

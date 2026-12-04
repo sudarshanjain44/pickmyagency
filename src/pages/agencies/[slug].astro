@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import AgencyLogo from '../../components/AgencyLogo.astro';
 import Icon from '../../components/Icon.astro';
 import { getLocationFlag } from '../../lib/location';
+import { buildBreadcrumbJsonLd } from '../../lib/directory';
 import { getAgencyBySlug, getVerticalBySlug, logAnalyticsEvent } from '../../lib/queries';
 
 const slug = Astro.params.slug || '';
@@ -45,13 +46,19 @@ const orgSchema = {
   description: agency.summary,
   sameAs: [agency.website],
 };
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://pickmyagency.com';
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: 'Home', url: `${siteOrigin}/` },
+  { name: primaryVerticalMeta?.shortName || primaryVertical.replace('-', ' '), url: `${siteOrigin}/${primaryVertical}/` },
+  { name: agency.name, url: `${siteOrigin}/agencies/${agency.slug}/` },
+]);
 ---
 
 <BaseLayout
-  title={`${agency.name} — Specs, Compliance & Capabilities | FindMyAgency`}
+  title={`${agency.name} — Specs, Compliance & Capabilities | PickMyAgency`}
   description={agency.tagline}
   canonicalPath={`/agencies/${agency.slug}/`}
-  jsonLd={[orgSchema]}
+  jsonLd={[orgSchema, breadcrumbSchema]}
 >
   <section class="bg-editorial-grid border-b border-[#E5E4DE] bg-[#F5F4F0]">
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">

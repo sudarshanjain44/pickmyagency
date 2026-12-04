@@ -43,5 +43,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  return next();
+  const response = await next();
+  const ct = response.headers.get('content-type') || '';
+  if (ct.includes('text/html')) {
+    const origin = (context.site ? context.site.toString() : 'https://pickmyagency.com').replace(/\/$/, '');
+    response.headers.append('Link', `<${origin}/llms.txt>; rel="alternate"; type="text/plain"`);
+  }
+  return response;
 });

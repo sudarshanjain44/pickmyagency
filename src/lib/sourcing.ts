@@ -214,7 +214,7 @@ export async function inspectAgencyWebsite(
     const res = await fetch(normalizedUrl, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'FindMyAgencyBot/1.0 (+https://findmyagency.example)',
+        'User-Agent': 'PickMyAgencyBot/1.0 (+https://pickmyagency.com)',
         Accept: 'text/html,application/xhtml+xml',
       },
     });
@@ -263,7 +263,7 @@ export async function inspectAgencyWebsite(
         const t = setTimeout(() => ctrl.abort(), 5000);
         const subRes = await fetch(`${rootUrl}${subPath}`, {
           signal: ctrl.signal,
-          headers: { 'User-Agent': 'FindMyAgencyBot/1.0 (+https://findmyagency.example)' },
+          headers: { 'User-Agent': 'PickMyAgencyBot/1.0 (+https://pickmyagency.com)' },
         });
         clearTimeout(t);
         if (subRes.ok) {

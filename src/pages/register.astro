@@ -6,13 +6,14 @@ if (Astro.locals.user) {
   return Astro.redirect(Astro.locals.user.role === 'admin' ? '/admin' : '/dashboard');
 }
 
-const verticals = getAllVerticals().filter((v) => v.status === 'active');
+const verticals = (await getAllVerticals()).filter((v) => v.status === 'active');
 ---
 
 <BaseLayout
-  title="Create Agency Account | FindMyAgency"
-  description="Register an agency partner account to manage your FindMyAgency profile, view click attribution, and receive matched leads."
+  title="Create Agency Account | PickMyAgency"
+  description="Register an agency partner account to manage your PickMyAgency profile, view click attribution, and receive matched leads."
   canonicalPath="/register"
+  noindex={true}
 >
   <section class="mx-auto max-w-lg px-4 py-14 sm:px-6">
     <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">

@@ -2,24 +2,29 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DirectoryBrowser from '../../components/DirectoryBrowser.astro';
 import Icon from '../../components/Icon.astro';
-import { buildItemListJsonLd } from '../../lib/directory';
+import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '../../lib/directory';
 import { getPublishedAgencies, sortHydratedAgenciesForContext } from '../../lib/queries';
 
 const agencies = sortHydratedAgenciesForContext(await getPublishedAgencies(), 'all');
-const siteOrigin = Astro.site ? Astro.site.toString() : 'https://findmyagency.example';
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://pickmyagency.com';
+const pageUrl = `${siteOrigin}/agencies/`;
 const itemListSchema = buildItemListJsonLd(
   'All Curated Specialist Agencies',
-  new URL('/agencies/', siteOrigin).toString(),
+  pageUrl,
   agencies,
   siteOrigin
 );
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: 'Home', url: `${siteOrigin}/` },
+  { name: 'All Agencies', url: pageUrl },
+]);
 ---
 
 <BaseLayout
-  title="Search All Specialist Agencies by Location, Stack & Budget | FindMyAgency"
+  title="Search All Specialist Agencies by Location, Stack & Budget | PickMyAgency"
   description="Browse and filter all sourced Healthcare, EHR, AI, and Automation agencies by headquarters country, city, technical stack, and budget."
   canonicalPath="/agencies/"
-  jsonLd={[itemListSchema]}
+  jsonLd={[itemListSchema, breadcrumbSchema]}
 >
   <section class="bg-editorial-grid border-b border-[#E5E4DE] bg-[#F5F4F0]">
     <div class="mx-auto max-w-[1400px] px-4 py-7 sm:px-6 lg:px-10">

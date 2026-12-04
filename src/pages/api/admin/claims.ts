@@ -80,7 +80,7 @@ export const POST: APIRoute = async ({ request }) => {
           verified: true,
           featuredInJson: JSON.stringify(featured),
           summary: claim.details,
-          highlightsJson: JSON.stringify(['Approved and verified via FindMyAgency admin review']),
+          highlightsJson: JSON.stringify(['Approved and verified via PickMyAgency admin review']),
           status: 'published',
           createdAt: now,
           updatedAt: now,

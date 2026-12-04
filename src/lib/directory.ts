@@ -36,3 +36,45 @@ export function buildFaqJsonLd(faqs: Array<{ question: string; answer: string }>
     })),
   };
 }
+
+export function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>) {
+  if (!items.length) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+export function buildOrganizationJsonLd(siteUrl: string) {
+  const origin = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'PickMyAgency',
+    url: `${origin}/`,
+    logo: `${origin}/images/hero-discovery.jpg`,
+    description:
+      'Independent B2B agency discovery platform indexing vetted Healthcare/EHR, AI & Voice, and Growth Marketing agencies by public reviews, headquarters, and technical proof.',
+  };
+}
+
+export function buildWebSiteJsonLd(siteUrl: string) {
+  const origin = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'PickMyAgency',
+    url: `${origin}/`,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${origin}/agencies/?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}

@@ -88,7 +88,7 @@ export const POST: APIRoute = async ({ request }) => {
         verified: Boolean(body?.verified),
         featuredInJson: JSON.stringify([]),
         summary: tagline,
-        highlightsJson: JSON.stringify(['Added via FindMyAgency Admin CMS']),
+        highlightsJson: JSON.stringify(['Added via PickMyAgency Admin CMS']),
         status: 'published',
         createdAt: now,
         updatedAt: now,
