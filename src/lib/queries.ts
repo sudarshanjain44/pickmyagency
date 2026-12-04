@@ -138,12 +138,6 @@ export async function getPublishedAgencies(): Promise<HydratedAgency[]> {
   return rows.map(hydrateAgency);
 }
 
-export async function getAllAgenciesAdmin(): Promise<HydratedAgency[]> {
-  await ensureDbReady();
-  const rows = await db.select().from(agencies).orderBy(desc(agencies.id));
-  return rows.map(hydrateAgency);
-}
-
 export async function getAgencyBySlug(slug: string): Promise<HydratedAgency | null> {
   await ensureDbReady();
   const [row] = await db.select().from(agencies).where(eq(agencies.slug, slug)).limit(1);
@@ -277,48 +271,4 @@ export async function getAgencyAnalyticsSummary(agencyId: number) {
   const outboundClicks = Number(rows.find((r) => r.eventType === 'outbound_click')?.total ?? 0);
 
   return { profileViews, outboundClicks, recentEvents };
-}
-
-export async function getAdminOverviewStats() {
-  await ensureDbReady();
-  const allAgencies = await getAllAgenciesAdmin();
-  const pendingClaims = await db
-    .select()
-    .from(agencyClaims)
-    .orderBy(desc(agencyClaims.id));
-  const allMatches = await db
-    .select()
-    .from(matchRequests)
-    .orderBy(desc(matchRequests.id));
-  const allAssignments = await db.select().from(leadAssignments);
-  const keywords = await db.select().from(sourcingKeywords).orderBy(desc(sourcingKeywords.id));
-  const candidates = await db.select().from(sourcingCandidates).orderBy(desc(sourcingCandidates.id));
-
-  const clickStats = await db
-    .select({
-      agencyId: analyticsEvents.agencyId,
-      eventType: analyticsEvents.eventType,
-      total: sql<number>`count(*)`,
-    })
-    .from(analyticsEvents)
-    .groupBy(analyticsEvents.agencyId, analyticsEvents.eventType);
-
-  const totalViews = clickStats
-    .filter((c) => c.eventType === 'profile_view')
-    .reduce((acc, c) => acc + Number(c.total), 0);
-  const totalClicks = clickStats
-    .filter((c) => c.eventType === 'outbound_click')
-    .reduce((acc, c) => acc + Number(c.total), 0);
-
-  return {
-    allAgencies,
-    pendingClaims,
-    allMatches,
-    allAssignments,
-    keywords,
-    candidates,
-    clickStats,
-    totalViews,
-    totalClicks,
-  };
 }
