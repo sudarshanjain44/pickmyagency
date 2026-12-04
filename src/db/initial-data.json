@@ -1657,5 +1657,16 @@
       "results_count": 0,
       "created_at": "2026-12-03T20:29:20.902Z"
     }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "email": "admin@findmyagency.local",
+      "password_hash": "e941262eb4f9defecbc55c3582f3c22f:24ebf45964859f5cc2dc447bc8e593ee7e86d962a4815dd99e6a0fad17ff7b674f6cdc97f84502e4427eb81f2cb3826ce3ea0662f913c2147696da1046cf6247",
+      "name": "Platform Admin",
+      "role": "admin",
+      "agency_id": null,
+      "created_at": "2026-12-03T17:09:49.709Z"
+    }
   ]
 }

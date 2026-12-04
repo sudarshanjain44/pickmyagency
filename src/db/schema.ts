@@ -90,6 +90,25 @@ export const agencies = mysqlTable('agencies', {
   updatedAt: varchar('updated_at', { length: 64 }).notNull(),
 });
 
+export const users = mysqlTable('users', {
+  id: int('id').autoincrement().primaryKey(),
+  email: varchar('email', { length: 191 }).notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  name: text('name').notNull(),
+  role: varchar('role', { length: 64 }).notNull().default('agency'),
+  agencyId: int('agency_id').references(() => agencies.id, { onDelete: 'set null' }),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
+});
+
+export const sessions = mysqlTable('sessions', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  userId: int('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: varchar('expires_at', { length: 64 }).notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
+});
+
 export const agencyClaims = mysqlTable('agency_claims', {
   id: int('id').autoincrement().primaryKey(),
   agencyId: int('agency_id').references(() => agencies.id, { onDelete: 'set null' }),

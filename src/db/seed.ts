@@ -1,5 +1,6 @@
 import { count, sql } from 'drizzle-orm';
 import type { MySql2Database } from 'drizzle-orm/mysql2';
+import { hashPassword } from '../lib/password';
 import initialData from './initial-data.json';
 import * as schema from './schema';
 
@@ -83,6 +84,26 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
         specialtySlug: kw.specialty_slug || '',
         resultsCount: Number(kw.results_count || 0),
         createdAt: kw.created_at || now,
+      })
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  }
+
+  // 4. Seed Admin user if empty
+  const [{ value: userCount }] = await db.select({ value: count() }).from(schema.users);
+  if (Number(userCount) === 0) {
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@findmyagency.local';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
+    const snapshotAdmin = initialData.users[0];
+
+    await db
+      .insert(schema.users)
+      .values({
+        email: snapshotAdmin?.email || adminEmail,
+        passwordHash: snapshotAdmin?.password_hash || hashPassword(adminPassword),
+        name: snapshotAdmin?.name || 'Platform Admin',
+        role: 'admin',
+        agencyId: null,
+        createdAt: snapshotAdmin?.created_at || now,
       })
       .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }

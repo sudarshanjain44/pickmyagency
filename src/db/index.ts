@@ -82,6 +82,29 @@ async function initializeTablesAndSeed() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      email VARCHAR(191) NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      name TEXT NOT NULL,
+      role VARCHAR(64) NOT NULL DEFAULT 'agency',
+      agency_id INT NULL,
+      created_at VARCHAR(64) NOT NULL,
+      CONSTRAINT fk_users_agency FOREIGN KEY (agency_id) REFERENCES agencies(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      id VARCHAR(191) PRIMARY KEY,
+      user_id INT NOT NULL,
+      expires_at VARCHAR(64) NOT NULL,
+      created_at VARCHAR(64) NOT NULL,
+      CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS agency_claims (
       id INT AUTO_INCREMENT PRIMARY KEY,
       agency_id INT NULL,

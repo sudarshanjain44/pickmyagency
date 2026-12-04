@@ -9,8 +9,12 @@ Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /dashboard
 Disallow: /api/
 Disallow: /go/
+Disallow: /login
+Disallow: /register
 
 Sitemap: ${origin}/sitemap.xml
 `;
