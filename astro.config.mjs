@@ -3,7 +3,7 @@ import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://fruitful-floralwhite-horse-64.hostingersite.com',
+  site: 'https://pickmyagency.com',
   output: 'server',
   adapter: node({
     mode: 'standalone',
