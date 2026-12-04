@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     );
   }
 
-  const existing = db.select().from(users).where(eq(users.email, email)).get();
+  const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing) {
     return new Response(JSON.stringify({ error: 'An account with this email already exists.' }), {
       status: 409,
@@ -37,13 +37,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const now = new Date().toISOString();
 
   // Create pending agency record tied to this account so they can immediately manage their draft
-  const agencyRes = db
+  const [agencyRes] = await db
     .insert(agencies)
     .values({
       slug,
       name: agencyName,
       tagline: `${agencyName} — specialist agency profile (pending admin review).`,
       website,
+      logoUrl: '',
       headquarters: 'United States',
       region: 'North America + Global',
       teamSize: '10–50',
@@ -59,12 +60,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       status: 'pending',
       createdAt: now,
       updatedAt: now,
-    })
-    .run();
+    });
 
-  const agencyId = Number(agencyRes.lastInsertRowid);
+  const agencyId = Number(agencyRes.insertId);
 
-  const userRes = db
+  const [userRes] = await db
     .insert(users)
     .values({
       email,
@@ -73,10 +73,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       role: 'agency',
       agencyId,
       createdAt: now,
-    })
-    .run();
+    });
 
-  const token = createSession(Number(userRes.lastInsertRowid));
+  const token = await createSession(Number(userRes.insertId));
   setSessionCookie(cookies, token);
 
   return new Response(JSON.stringify({ ok: true, redirectTo: '/dashboard' }), {

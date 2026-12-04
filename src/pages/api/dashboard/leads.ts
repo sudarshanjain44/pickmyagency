@@ -19,15 +19,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  db.update(leadAssignments)
+  await db.update(leadAssignments)
     .set({ status })
     .where(
       and(
         eq(leadAssignments.id, assignmentId),
         eq(leadAssignments.agencyId, user.agencyId)
       )
-    )
-    .run();
+    );
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

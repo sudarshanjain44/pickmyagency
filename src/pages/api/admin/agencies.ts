@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Agency ID required' }), { status: 400 });
     }
 
-    const existing = db.select().from(agencies).where(eq(agencies.id, id)).get();
+    const [existing] = await db.select().from(agencies).where(eq(agencies.id, id)).limit(1);
     if (!existing) {
       return new Response(JSON.stringify({ error: 'Agency not found' }), { status: 404 });
     }
@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? body.featuredIn.map((s: unknown) => String(s).trim()).filter(Boolean)
       : JSON.parse(existing.featuredInJson || '[]');
 
-    db.update(agencies)
+    await db.update(agencies)
       .set({
         verified: typeof body?.verified === 'boolean' ? body.verified : existing.verified,
         claimed: typeof body?.claimed === 'boolean' ? body.claimed : existing.claimed,
@@ -31,8 +31,7 @@ export const POST: APIRoute = async ({ request }) => {
         featuredInJson: JSON.stringify(featuredIn),
         updatedAt: now,
       })
-      .where(eq(agencies.id, id))
-      .run();
+      .where(eq(agencies.id, id));
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
@@ -68,13 +67,14 @@ export const POST: APIRoute = async ({ request }) => {
         ? body.headquarters.trim()
         : [city, country].filter(Boolean).join(', ') || 'United States';
 
-    const res = db
+    const [res] = await db
       .insert(agencies)
       .values({
         slug,
         name,
         tagline,
         website,
+        logoUrl: '',
         headquarters,
         city,
         country,
@@ -92,10 +92,9 @@ export const POST: APIRoute = async ({ request }) => {
         status: 'published',
         createdAt: now,
         updatedAt: now,
-      })
-      .run();
+      });
 
-    return new Response(JSON.stringify({ ok: true, id: Number(res.lastInsertRowid), slug }), {
+    return new Response(JSON.stringify({ ok: true, id: Number(res.insertId), slug }), {
       status: 201,
       headers: { 'Content-Type': 'application/json' },
     });

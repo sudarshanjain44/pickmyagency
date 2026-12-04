@@ -1,5 +1,5 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import { db } from '../db';
+import { db, ensureDbReady } from '../db';
 import {
   agencies,
   agencyClaims,
@@ -117,35 +117,42 @@ export function hydrateAgency(row: typeof agencies.$inferSelect): HydratedAgency
   };
 }
 
-export function getAllVerticals(): HydratedVertical[] {
-  return db.select().from(verticals).all().map(hydrateVertical);
+export async function getAllVerticals(): Promise<HydratedVertical[]> {
+  await ensureDbReady();
+  const rows = await db.select().from(verticals);
+  return rows.map(hydrateVertical);
 }
 
-export function getVerticalBySlug(slug: string): HydratedVertical | null {
-  const row = db.select().from(verticals).where(eq(verticals.slug, slug)).get();
+export async function getVerticalBySlug(slug: string): Promise<HydratedVertical | null> {
+  await ensureDbReady();
+  const [row] = await db.select().from(verticals).where(eq(verticals.slug, slug)).limit(1);
   return row ? hydrateVertical(row) : null;
 }
 
-export function getPublishedAgencies(): HydratedAgency[] {
-  return db
+export async function getPublishedAgencies(): Promise<HydratedAgency[]> {
+  await ensureDbReady();
+  const rows = await db
     .select()
     .from(agencies)
-    .where(eq(agencies.status, 'published'))
-    .all()
-    .map(hydrateAgency);
+    .where(eq(agencies.status, 'published'));
+  return rows.map(hydrateAgency);
 }
 
-export function getAllAgenciesAdmin(): HydratedAgency[] {
-  return db.select().from(agencies).orderBy(desc(agencies.id)).all().map(hydrateAgency);
+export async function getAllAgenciesAdmin(): Promise<HydratedAgency[]> {
+  await ensureDbReady();
+  const rows = await db.select().from(agencies).orderBy(desc(agencies.id));
+  return rows.map(hydrateAgency);
 }
 
-export function getAgencyBySlug(slug: string): HydratedAgency | null {
-  const row = db.select().from(agencies).where(eq(agencies.slug, slug)).get();
+export async function getAgencyBySlug(slug: string): Promise<HydratedAgency | null> {
+  await ensureDbReady();
+  const [row] = await db.select().from(agencies).where(eq(agencies.slug, slug)).limit(1);
   return row ? hydrateAgency(row) : null;
 }
 
-export function getAgencyById(id: number): HydratedAgency | null {
-  const row = db.select().from(agencies).where(eq(agencies.id, id)).get();
+export async function getAgencyById(id: number): Promise<HydratedAgency | null> {
+  await ensureDbReady();
+  const [row] = await db.select().from(agencies).where(eq(agencies.id, id)).limit(1);
   return row ? hydrateAgency(row) : null;
 }
 
@@ -230,82 +237,78 @@ export function getAgencyVerticalSnapshot(agency: HydratedAgency, verticalSlug: 
   };
 }
 
-export function logAnalyticsEvent(params: {
+export async function logAnalyticsEvent(params: {
   agencyId: number;
   eventType: 'profile_view' | 'outbound_click';
   sourcePath?: string;
   referrer?: string;
   userAgent?: string;
 }) {
-  db.insert(analyticsEvents)
-    .values({
-      agencyId: params.agencyId,
-      eventType: params.eventType,
-      sourcePath: params.sourcePath ?? '/',
-      referrer: params.referrer ?? '',
-      userAgent: params.userAgent ?? '',
-      createdAt: new Date().toISOString(),
-    })
-    .run();
+  await ensureDbReady();
+  await db.insert(analyticsEvents).values({
+    agencyId: params.agencyId,
+    eventType: params.eventType,
+    sourcePath: params.sourcePath ?? '/',
+    referrer: params.referrer ?? '',
+    userAgent: params.userAgent ?? '',
+    createdAt: new Date().toISOString(),
+  });
 }
 
-export function getAgencyAnalyticsSummary(agencyId: number) {
-  const rows = db
+export async function getAgencyAnalyticsSummary(agencyId: number) {
+  await ensureDbReady();
+  const rows = await db
     .select({
       eventType: analyticsEvents.eventType,
       total: sql<number>`count(*)`,
     })
     .from(analyticsEvents)
     .where(eq(analyticsEvents.agencyId, agencyId))
-    .groupBy(analyticsEvents.eventType)
-    .all();
+    .groupBy(analyticsEvents.eventType);
 
-  const recentEvents = db
+  const recentEvents = await db
     .select()
     .from(analyticsEvents)
     .where(eq(analyticsEvents.agencyId, agencyId))
     .orderBy(desc(analyticsEvents.id))
-    .limit(15)
-    .all();
+    .limit(15);
 
-  const profileViews = rows.find((r) => r.eventType === 'profile_view')?.total ?? 0;
-  const outboundClicks = rows.find((r) => r.eventType === 'outbound_click')?.total ?? 0;
+  const profileViews = Number(rows.find((r) => r.eventType === 'profile_view')?.total ?? 0);
+  const outboundClicks = Number(rows.find((r) => r.eventType === 'outbound_click')?.total ?? 0);
 
   return { profileViews, outboundClicks, recentEvents };
 }
 
-export function getAdminOverviewStats() {
-  const allAgencies = getAllAgenciesAdmin();
-  const pendingClaims = db
+export async function getAdminOverviewStats() {
+  await ensureDbReady();
+  const allAgencies = await getAllAgenciesAdmin();
+  const pendingClaims = await db
     .select()
     .from(agencyClaims)
-    .orderBy(desc(agencyClaims.id))
-    .all();
-  const allMatches = db
+    .orderBy(desc(agencyClaims.id));
+  const allMatches = await db
     .select()
     .from(matchRequests)
-    .orderBy(desc(matchRequests.id))
-    .all();
-  const allAssignments = db.select().from(leadAssignments).all();
-  const keywords = db.select().from(sourcingKeywords).orderBy(desc(sourcingKeywords.id)).all();
-  const candidates = db.select().from(sourcingCandidates).orderBy(desc(sourcingCandidates.id)).all();
+    .orderBy(desc(matchRequests.id));
+  const allAssignments = await db.select().from(leadAssignments);
+  const keywords = await db.select().from(sourcingKeywords).orderBy(desc(sourcingKeywords.id));
+  const candidates = await db.select().from(sourcingCandidates).orderBy(desc(sourcingCandidates.id));
 
-  const clickStats = db
+  const clickStats = await db
     .select({
       agencyId: analyticsEvents.agencyId,
       eventType: analyticsEvents.eventType,
       total: sql<number>`count(*)`,
     })
     .from(analyticsEvents)
-    .groupBy(analyticsEvents.agencyId, analyticsEvents.eventType)
-    .all();
+    .groupBy(analyticsEvents.agencyId, analyticsEvents.eventType);
 
   const totalViews = clickStats
     .filter((c) => c.eventType === 'profile_view')
-    .reduce((acc, c) => acc + c.total, 0);
+    .reduce((acc, c) => acc + Number(c.total), 0);
   const totalClicks = clickStats
     .filter((c) => c.eventType === 'outbound_click')
-    .reduce((acc, c) => acc + c.total, 0);
+    .reduce((acc, c) => acc + Number(c.total), 0);
 
   return {
     allAgencies,

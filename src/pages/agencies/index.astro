@@ -5,7 +5,7 @@ import Icon from '../../components/Icon.astro';
 import { buildItemListJsonLd } from '../../lib/directory';
 import { getPublishedAgencies, sortHydratedAgenciesForContext } from '../../lib/queries';
 
-const agencies = sortHydratedAgenciesForContext(getPublishedAgencies(), 'all');
+const agencies = sortHydratedAgenciesForContext(await getPublishedAgencies(), 'all');
 const siteOrigin = Astro.site ? Astro.site.toString() : 'https://findmyagency.example';
 const itemListSchema = buildItemListJsonLd(
   'All Curated Specialist Agencies',

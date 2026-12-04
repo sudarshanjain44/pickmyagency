@@ -6,14 +6,14 @@ import { getLocationFlag } from '../../lib/location';
 import { getAgencyBySlug, getVerticalBySlug, logAnalyticsEvent } from '../../lib/queries';
 
 const slug = Astro.params.slug || '';
-const agency = getAgencyBySlug(slug);
+const agency = await getAgencyBySlug(slug);
 
 if (!agency || (agency.status !== 'published' && Astro.locals.user?.role !== 'admin')) {
   return new Response('Agency not found.', { status: 404 });
 }
 
 if (agency.status === 'published' && Astro.locals.user?.role !== 'admin') {
-  logAnalyticsEvent({
+  await logAnalyticsEvent({
     agencyId: agency.id,
     eventType: 'profile_view',
     sourcePath: `/agencies/${agency.slug}/`,
@@ -23,7 +23,7 @@ if (agency.status === 'published' && Astro.locals.user?.role !== 'admin') {
 }
 
 const primaryVertical = agency.verticals[0] || 'healthcare';
-const primaryVerticalMeta = getVerticalBySlug(primaryVertical);
+const primaryVerticalMeta = await getVerticalBySlug(primaryVertical);
 const specialtyLabels = new Map(
   (primaryVerticalMeta?.specialties || []).map((s) => [s.slug, s.shortLabel])
 );

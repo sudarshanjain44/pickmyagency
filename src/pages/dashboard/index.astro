@@ -6,14 +6,14 @@ import { leadAssignments, matchRequests } from '../../db/schema';
 import { getAgencyAnalyticsSummary, getAgencyById } from '../../lib/queries';
 
 const user = Astro.locals.user;
-const agency = user?.agencyId ? getAgencyById(user.agencyId) : null;
+const agency = user?.agencyId ? await getAgencyById(user.agencyId) : null;
 
 const analytics = agency
-  ? getAgencyAnalyticsSummary(agency.id)
+  ? await getAgencyAnalyticsSummary(agency.id)
   : { profileViews: 0, outboundClicks: 0, recentEvents: [] };
 
 const assignedLeads = agency
-  ? db
+  ? await db
       .select({
         assignmentId: leadAssignments.id,
         assignmentStatus: leadAssignments.status,
@@ -31,7 +31,6 @@ const assignedLeads = agency
       .innerJoin(matchRequests, eq(leadAssignments.matchRequestId, matchRequests.id))
       .where(eq(leadAssignments.agencyId, agency.id))
       .orderBy(desc(leadAssignments.id))
-      .all()
   : [];
 ---
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/copy-runtime-assets.mjs",
+    "build": "astro build",
     "start": "node ./dist/server/entry.mjs",
     "preview": "astro preview",
     "astro": "astro"
@@ -14,11 +14,10 @@
     "@astrojs/node": "^11.1.15",
     "@astrojs/sitemap": "^3.7.7",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/sql.js": "^1.16.1",
     "astro": "^7.4.1",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
-    "sql.js": "^1.17.0",
+    "mysql2": "^3.26.1",
     "tailwindcss": "^4.3.5"
   }
 }

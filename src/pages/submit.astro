@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAllVerticals } from '../lib/queries';
 
-const verticals = getAllVerticals();
+const verticals = await getAllVerticals();
 ---
 
 <BaseLayout

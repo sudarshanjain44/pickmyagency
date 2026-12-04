@@ -9,13 +9,13 @@ import {
 } from '../../lib/queries';
 
 const verticalSlug = Astro.params.vertical || '';
-const vertical = getVerticalBySlug(verticalSlug);
+const vertical = await getVerticalBySlug(verticalSlug);
 
 if (!vertical || vertical.status !== 'active') {
   return new Response('Vertical hub not found or not yet active.', { status: 404 });
 }
 
-const allAgencies = getPublishedAgencies();
+const allAgencies = await getPublishedAgencies();
 const verticalAgencies = sortHydratedAgenciesForContext(
   allAgencies.filter((a) => a.verticals.includes(vertical.slug)),
   vertical.slug

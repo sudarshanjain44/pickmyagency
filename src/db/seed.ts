@@ -1,151 +1,104 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { count } from 'drizzle-orm';
-import type { SQLJsDatabase } from 'drizzle-orm/sql-js';
+import { count, sql } from 'drizzle-orm';
+import type { MySql2Database } from 'drizzle-orm/mysql2';
 import { hashPassword } from '../lib/password';
+import initialData from './initial-data.json';
 import * as schema from './schema';
 
-const INITIAL_SOURCING_KEYWORDS = [
-  {
-    keyword: 'hipaa compliant app development agency',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'hipaa-compliant-app-development',
-  },
-  {
-    keyword: 'epic ehr integration agency',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'epic-ehr-integration-agencies',
-  },
-  {
-    keyword: 'athenahealth integration partner agency',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'athenahealth-integration-partners',
-  },
-  {
-    keyword: 'hl7 fhir development agency',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'hl7-fhir-development-agencies',
-  },
-  {
-    keyword: 'telehealth app development company',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'telehealth-app-development-agencies',
-  },
-  {
-    keyword: 'hipaa voice ai agency',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'hipaa-voice-ai-agencies',
-  },
-  {
-    keyword: 'vapi retell voice ai agency',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'voice-ai-development-agencies',
-  },
-  {
-    keyword: 'n8n ai workflow automation agency',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'workflow-automation-agencies',
-  },
-  {
-    keyword: 'clay gtm engineering agency',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'gtm-outbound-ai-agencies',
-  },
-  {
-    keyword: 'abdm integration agency india',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'abdm-integration-agencies-india',
-  },
-  {
-    keyword: 'abdm sandbox certification partner india',
-    verticalSlug: 'healthcare',
-    specialtySlug: 'abdm-integration-agencies-india',
-  },
-  {
-    keyword: 'voice ai agency india bolna sarvam',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'voice-ai-agencies-india',
-  },
-  {
-    keyword: 'whatsapp business api automation agency india n8n zoho',
-    verticalSlug: 'ai-agents',
-    specialtySlug: 'whatsapp-automation-agencies-india',
-  },
-  {
-    keyword: 'digital marketing agency in pune clutch goodfirms reviews',
-    verticalSlug: 'marketing',
-    specialtySlug: 'marketing-agencies-pune',
-  },
-  {
-    keyword: 'seo and performance marketing agency pune',
-    verticalSlug: 'marketing',
-    specialtySlug: 'seo-and-organic-growth',
-  },
-];
-
-export function seedDatabaseIfEmpty(db: SQLJsDatabase<typeof schema>) {
+export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
   const now = new Date().toISOString();
 
-  // 1. Sync verticals from src/content/verticals/*.json (additive)
-  const srcVerticalsDir = path.resolve(process.cwd(), 'src/content/verticals');
-  const distVerticalsDir = path.resolve(process.cwd(), 'dist/content/verticals');
-  const verticalsDir = fs.existsSync(srcVerticalsDir) ? srcVerticalsDir : distVerticalsDir;
-  if (fs.existsSync(verticalsDir)) {
-    const files = fs.readdirSync(verticalsDir).filter((f) => f.endsWith('.json'));
-    for (const file of files) {
-      const raw = JSON.parse(fs.readFileSync(path.join(verticalsDir, file), 'utf-8'));
-      db.insert(schema.verticals)
+  // 1. Sync verticals from snapshot (idempotent)
+  for (const v of initialData.verticals) {
+    await db
+      .insert(schema.verticals)
+      .values({
+        slug: v.slug,
+        name: v.name,
+        shortName: v.short_name,
+        wave: v.wave || 'wave-1',
+        status: v.status || 'active',
+        headline: v.headline,
+        description: v.description,
+        seoTitle: v.seo_title,
+        seoDescription: v.seo_description,
+        typicalBudgetRange: v.typical_budget_range,
+        differentiatorNote: v.differentiator_note,
+        specialtiesJson: v.specialties_json || '[]',
+        faqsJson: v.faqs_json || '[]',
+        createdAt: v.created_at || now,
+        updatedAt: v.updated_at || now,
+      })
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+  }
+
+  // 2. Seed agencies if empty
+  const [{ value: agencyCount }] = await db.select({ value: count() }).from(schema.agencies);
+  if (Number(agencyCount) === 0) {
+    for (const a of initialData.agencies) {
+      await db
+        .insert(schema.agencies)
         .values({
-          slug: raw.slug,
-          name: raw.name,
-          shortName: raw.shortName,
-          wave: raw.wave ?? 'wave-1',
-          status: raw.status ?? 'active',
-          headline: raw.headline,
-          description: raw.description,
-          seoTitle: raw.seoTitle,
-          seoDescription: raw.seoDescription,
-          typicalBudgetRange: raw.typicalBudgetRange,
-          differentiatorNote: raw.differentiatorNote,
-          specialtiesJson: JSON.stringify(raw.specialties ?? []),
-          faqsJson: JSON.stringify(raw.faqs ?? []),
-          createdAt: now,
-          updatedAt: now,
+          slug: a.slug,
+          name: a.name,
+          tagline: a.tagline,
+          website: a.website,
+          logoUrl: a.logo_url || '',
+          headquarters: a.headquarters,
+          city: a.city || '',
+          country: a.country || '',
+          region: a.region,
+          teamSize: a.team_size,
+          minBudget: a.min_budget,
+          hourlyBand: a.hourly_band,
+          verticalsJson: a.verticals_json || '[]',
+          specialtiesJson: a.specialties_json || '[]',
+          claimed: Boolean(a.claimed),
+          verified: Boolean(a.verified),
+          featuredInJson: a.featured_in_json || '[]',
+          summary: a.summary,
+          highlightsJson: a.highlights_json || '[]',
+          healthcareJson: a.healthcare_json ?? null,
+          aiAgentsJson: a.ai_agents_json ?? null,
+          marketingJson: a.marketing_json ?? null,
+          status: a.status || 'published',
+          createdAt: a.created_at || now,
+          updatedAt: a.updated_at || now,
         })
-        .onConflictDoNothing()
-        .run();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
     }
   }
 
-  // 2. Sync target sourcing keywords (additive)
-  for (const kw of INITIAL_SOURCING_KEYWORDS) {
-    db.insert(schema.sourcingKeywords)
+  // 3. Seed sourcing keywords
+  for (const kw of initialData.sourcing_keywords) {
+    await db
+      .insert(schema.sourcingKeywords)
       .values({
         keyword: kw.keyword,
-        verticalSlug: kw.verticalSlug,
-        specialtySlug: kw.specialtySlug,
-        resultsCount: 0,
-        createdAt: now,
+        verticalSlug: kw.vertical_slug,
+        specialtySlug: kw.specialty_slug || '',
+        resultsCount: Number(kw.results_count || 0),
+        createdAt: kw.created_at || now,
       })
-      .onConflictDoNothing()
-      .run();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 
-  // 3. Seed Admin user only (no dummy agency users, fake leads, or fake analytics)
-  const [{ value: userCount }] = db.select({ value: count() }).from(schema.users).all();
-  if (userCount === 0) {
+  // 4. Seed Admin user if empty
+  const [{ value: userCount }] = await db.select({ value: count() }).from(schema.users);
+  if (Number(userCount) === 0) {
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@findmyagency.local';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
+    const snapshotAdmin = initialData.users[0];
 
-    db.insert(schema.users)
+    await db
+      .insert(schema.users)
       .values({
-        email: adminEmail,
-        passwordHash: hashPassword(adminPassword),
-        name: 'Platform Admin',
+        email: snapshotAdmin?.email || adminEmail,
+        passwordHash: snapshotAdmin?.password_hash || hashPassword(adminPassword),
+        name: snapshotAdmin?.name || 'Platform Admin',
         role: 'admin',
         agencyId: null,
-        createdAt: now,
+        createdAt: snapshotAdmin?.created_at || now,
       })
-      .run();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 }

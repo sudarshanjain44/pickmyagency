@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAllVerticals } from '../lib/queries';
 
-const activeVerticals = getAllVerticals().filter((v) => v.status === 'active');
+const activeVerticals = (await getAllVerticals()).filter((v) => v.status === 'active');
 ---
 
 <BaseLayout

@@ -1,34 +1,34 @@
 import crypto from 'node:crypto';
 import type { AstroCookies } from 'astro';
 import { eq, gt, and } from 'drizzle-orm';
-import { db } from '../db';
+import { db, ensureDbReady } from '../db';
 import { sessions, users } from '../db/schema';
 
 export const SESSION_COOKIE_NAME = 'fma_session';
 const SESSION_TTL_DAYS = 7;
 
-export function createSession(userId: number): string {
+export async function createSession(userId: number): Promise<string> {
+  await ensureDbReady();
   const token = crypto.randomBytes(32).toString('hex');
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-  db.insert(sessions)
-    .values({
-      id: token,
-      userId,
-      expiresAt,
-      createdAt: now.toISOString(),
-    })
-    .run();
+  await db.insert(sessions).values({
+    id: token,
+    userId,
+    expiresAt,
+    createdAt: now.toISOString(),
+  });
 
   return token;
 }
 
-export function getUserFromSessionToken(token: string | undefined) {
+export async function getUserFromSessionToken(token: string | undefined) {
   if (!token) return null;
+  await ensureDbReady();
   const nowIso = new Date().toISOString();
 
-  const row = db
+  const [row] = await db
     .select({
       sessionId: sessions.id,
       expiresAt: sessions.expiresAt,
@@ -41,7 +41,7 @@ export function getUserFromSessionToken(token: string | undefined) {
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(and(eq(sessions.id, token), gt(sessions.expiresAt, nowIso)))
-    .get();
+    .limit(1);
 
   if (!row) return null;
 
@@ -54,9 +54,10 @@ export function getUserFromSessionToken(token: string | undefined) {
   };
 }
 
-export function deleteSession(token: string | undefined) {
+export async function deleteSession(token: string | undefined) {
   if (!token) return;
-  db.delete(sessions).where(eq(sessions.id, token)).run();
+  await ensureDbReady();
+  await db.delete(sessions).where(eq(sessions.id, token));
 }
 
 export function setSessionCookie(cookies: AstroCookies, token: string) {

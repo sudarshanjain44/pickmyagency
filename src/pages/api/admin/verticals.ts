@@ -15,13 +15,12 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  db.update(verticals)
+  await db.update(verticals)
     .set({
       status,
       updatedAt: new Date().toISOString(),
     })
-    .where(eq(verticals.id, id))
-    .run();
+    .where(eq(verticals.id, id));
 
   return new Response(JSON.stringify({ ok: true, status }), {
     status: 200,

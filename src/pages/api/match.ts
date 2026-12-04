@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
     aiCompliance: typeof body?.aiCompliance === 'string' ? body.aiCompliance.trim() : undefined,
   };
 
-  const res = db
+  const [res] = await db
     .insert(matchRequests)
     .values({
       verticalSlug,
@@ -41,11 +41,10 @@ export const POST: APIRoute = async ({ request }) => {
       specsJson: JSON.stringify(specs),
       status: 'new',
       createdAt: new Date().toISOString(),
-    })
-    .run();
+    });
 
   return new Response(
-    JSON.stringify({ ok: true, matchId: Number(res.lastInsertRowid) }),
+    JSON.stringify({ ok: true, matchId: Number(res.insertId) }),
     { status: 201, headers: { 'Content-Type': 'application/json' } }
   );
 };

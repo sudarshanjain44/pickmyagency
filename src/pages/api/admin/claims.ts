@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const claim = db.select().from(agencyClaims).where(eq(agencyClaims.id, claimId)).get();
+  const [claim] = await db.select().from(agencyClaims).where(eq(agencyClaims.id, claimId)).limit(1);
   if (!claim) {
     return new Response(JSON.stringify({ error: 'Claim not found' }), {
       status: 404,
@@ -27,24 +27,23 @@ export const POST: APIRoute = async ({ request }) => {
   const now = new Date().toISOString();
   const nextStatus = action === 'approve' ? 'approved' : 'rejected';
 
-  db.update(agencyClaims)
+  await db.update(agencyClaims)
     .set({
       status: nextStatus,
       adminNotes,
       reviewedAt: now,
     })
-    .where(eq(agencyClaims.id, claimId))
-    .run();
+    .where(eq(agencyClaims.id, claimId));
 
   if (action === 'approve') {
     if (claim.agencyId) {
-      const existing = db.select().from(agencies).where(eq(agencies.id, claim.agencyId)).get();
+      const [existing] = await db.select().from(agencies).where(eq(agencies.id, claim.agencyId)).limit(1);
       if (existing) {
         const currentFeatured = JSON.parse(existing.featuredInJson || '[]') as string[];
         if (claim.requestType === 'sponsor' && !currentFeatured.includes(claim.verticalSlug)) {
           currentFeatured.push(claim.verticalSlug);
         }
-        db.update(agencies)
+        await db.update(agencies)
           .set({
             claimed: true,
             verified: true,
@@ -52,8 +51,7 @@ export const POST: APIRoute = async ({ request }) => {
             featuredInJson: JSON.stringify(currentFeatured),
             updatedAt: now,
           })
-          .where(eq(agencies.id, existing.id))
-          .run();
+          .where(eq(agencies.id, existing.id));
       }
     } else if (claim.requestType === 'new' || claim.requestType === 'sponsor') {
       const baseSlug = claim.agencyName
@@ -63,13 +61,14 @@ export const POST: APIRoute = async ({ request }) => {
       const slug = `${baseSlug}-${claim.id}`;
       const featured = claim.requestType === 'sponsor' ? [claim.verticalSlug] : [];
 
-      const created = db
+      const [created] = await db
         .insert(agencies)
         .values({
           slug,
           name: claim.agencyName,
           tagline: `${claim.agencyName} — specialist ${claim.verticalSlug} agency.`,
           website: claim.website,
+          logoUrl: '',
           headquarters: 'United States',
           region: 'North America + Global',
           teamSize: '10–50',
@@ -85,13 +84,11 @@ export const POST: APIRoute = async ({ request }) => {
           status: 'published',
           createdAt: now,
           updatedAt: now,
-        })
-        .run();
+        });
 
-      db.update(agencyClaims)
-        .set({ agencyId: Number(created.lastInsertRowid) })
-        .where(eq(agencyClaims.id, claimId))
-        .run();
+      await db.update(agencyClaims)
+        .set({ agencyId: Number(created.insertId) })
+        .where(eq(agencyClaims.id, claimId));
     }
   }
 

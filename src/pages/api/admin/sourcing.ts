@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../../../db';
 import { agencies, sourcingCandidates, sourcingKeywords } from '../../../db/schema';
 import {
@@ -123,7 +123,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Keyword is required' }), { status: 400 });
     }
 
-    db.insert(sourcingKeywords)
+    await db.insert(sourcingKeywords)
       .values({
         keyword,
         verticalSlug,
@@ -131,15 +131,14 @@ export const POST: APIRoute = async ({ request }) => {
         resultsCount: 0,
         createdAt: now,
       })
-      .onConflictDoNothing()
-      .run();
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
 
     return new Response(JSON.stringify({ ok: true }), { status: 201 });
   }
 
   if (action === 'run_serp') {
     const keywordId = Number(body?.keywordId);
-    const kw = db.select().from(sourcingKeywords).where(eq(sourcingKeywords.id, keywordId)).get();
+    const [kw] = await db.select().from(sourcingKeywords).where(eq(sourcingKeywords.id, keywordId)).limit(1);
     if (!kw) {
       return new Response(JSON.stringify({ error: 'Keyword not found' }), { status: 404 });
     }
@@ -155,7 +154,7 @@ export const POST: APIRoute = async ({ request }) => {
         const inspected = await inspectAgencyWebsite(item.link, item.title, item.snippet);
         if (!inspected) continue;
 
-        db.insert(sourcingCandidates)
+        await db.insert(sourcingCandidates)
           .values({
             keywordId: kw.id,
             domain: inspected.domain,
@@ -176,15 +175,13 @@ export const POST: APIRoute = async ({ request }) => {
             status: 'new',
             createdAt: now,
           })
-          .onConflictDoNothing()
-          .run();
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
         added += 1;
       }
 
-      db.update(sourcingKeywords)
+      await db.update(sourcingKeywords)
         .set({ lastRunAt: now, resultsCount: added })
-        .where(eq(sourcingKeywords.id, kw.id))
-        .run();
+        .where(eq(sourcingKeywords.id, kw.id));
 
       return new Response(JSON.stringify({ ok: true, added }), { status: 200 });
     } catch (err: any) {
@@ -210,7 +207,7 @@ export const POST: APIRoute = async ({ request }) => {
       const inspected = await inspectAgencyWebsite(rawUrl);
       if (!inspected) continue;
 
-      db.insert(sourcingCandidates)
+      await db.insert(sourcingCandidates)
         .values({
           keywordId: null,
           domain: inspected.domain,
@@ -231,8 +228,7 @@ export const POST: APIRoute = async ({ request }) => {
           status: 'new',
           createdAt: now,
         })
-        .onConflictDoNothing()
-        .run();
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
       crawled += 1;
     }
 
@@ -241,11 +237,11 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (action === 'import_candidate') {
     const candidateId = Number(body?.candidateId);
-    const cand = db
+    const [cand] = await db
       .select()
       .from(sourcingCandidates)
       .where(eq(sourcingCandidates.id, candidateId))
-      .get();
+      .limit(1);
 
     if (!cand) {
       return new Response(JSON.stringify({ error: 'Candidate not found' }), { status: 404 });
@@ -263,7 +259,7 @@ export const POST: APIRoute = async ({ request }) => {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
     const slug = baseSlug || cand.domain.replace(/\./g, '-');
-    const existingSlug = db.select().from(agencies).where(eq(agencies.slug, slug)).get();
+    const [existingSlug] = await db.select().from(agencies).where(eq(agencies.slug, slug)).limit(1);
     const finalSlug = existingSlug ? `${slug}-${cand.id}` : slug;
 
     const overrideCountry =
@@ -287,7 +283,7 @@ export const POST: APIRoute = async ({ request }) => {
         ? 'US-Onshore'
         : 'Global / Hybrid';
 
-    db.insert(agencies)
+    await db.insert(agencies)
       .values({
         slug: finalSlug,
         name: overrideName,
@@ -318,23 +314,20 @@ export const POST: APIRoute = async ({ request }) => {
         status: 'published',
         createdAt: now,
         updatedAt: now,
-      })
-      .run();
+      });
 
-    db.update(sourcingCandidates)
+    await db.update(sourcingCandidates)
       .set({ status: 'imported' })
-      .where(eq(sourcingCandidates.id, cand.id))
-      .run();
+      .where(eq(sourcingCandidates.id, cand.id));
 
     return new Response(JSON.stringify({ ok: true, slug: finalSlug }), { status: 201 });
   }
 
   if (action === 'ignore_candidate') {
     const candidateId = Number(body?.candidateId);
-    db.update(sourcingCandidates)
+    await db.update(sourcingCandidates)
       .set({ status: 'ignored' })
-      .where(eq(sourcingCandidates.id, candidateId))
-      .run();
+      .where(eq(sourcingCandidates.id, candidateId));
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   }
 

@@ -1,9 +1,11 @@
 import { defineMiddleware } from 'astro:middleware';
+import { ensureDbReady } from './db';
 import { getUserFromSessionToken, SESSION_COOKIE_NAME } from './lib/auth';
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  await ensureDbReady();
   const token = context.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const user = getUserFromSessionToken(token);
+  const user = await getUserFromSessionToken(token);
   context.locals.user = user;
 
   const pathname = context.url.pathname;

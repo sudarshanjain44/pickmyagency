@@ -17,7 +17,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  const user = db.select().from(users).where(eq(users.email, email)).get();
+  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (!user || !verifyPassword(password, user.passwordHash)) {
     return new Response(JSON.stringify({ error: 'Invalid email or password.' }), {
       status: 401,
@@ -25,7 +25,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  const token = createSession(user.id);
+  const token = await createSession(user.id);
   setSessionCookie(cookies, token);
 
   return new Response(

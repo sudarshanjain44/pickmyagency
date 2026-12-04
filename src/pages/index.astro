@@ -10,8 +10,8 @@ import {
   type HydratedAgency,
 } from "../lib/queries";
 
-const allVerticals = getAllVerticals();
-const allAgencies = getPublishedAgencies();
+const allVerticals = await getAllVerticals();
+const allAgencies = await getPublishedAgencies();
 const allGuides = await getCollection("guides");
 
 const activeVerticals = allVerticals.filter((v) => v.status === "active");

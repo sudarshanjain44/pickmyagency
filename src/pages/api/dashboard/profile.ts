@@ -12,7 +12,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  const existing = db.select().from(agencies).where(eq(agencies.id, user.agencyId)).get();
+  const [existing] = await db.select().from(agencies).where(eq(agencies.id, user.agencyId)).limit(1);
   if (!existing) {
     return new Response(JSON.stringify({ error: 'Agency record not found.' }), { status: 404 });
   }
@@ -84,7 +84,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  db.update(agencies)
+  await db.update(agencies)
     .set({
       tagline,
       summary,
@@ -102,8 +102,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       aiAgentsJson,
       updatedAt: new Date().toISOString(),
     })
-    .where(eq(agencies.id, existing.id))
-    .run();
+    .where(eq(agencies.id, existing.id));
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { boolean, int, mediumtext, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core';
 
 export interface SpecialtyItem {
   slug: string;
@@ -42,155 +42,155 @@ export interface MarketingMeta {
   publicReviews: PublicReviewItem[];
 }
 
-export const verticals = sqliteTable('verticals', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  slug: text('slug').notNull().unique(),
+export const verticals = mysqlTable('verticals', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 191 }).notNull().unique(),
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
-  wave: text('wave').notNull().default('wave-1'),
-  status: text('status').notNull().default('active'),
+  wave: varchar('wave', { length: 64 }).notNull().default('wave-1'),
+  status: varchar('status', { length: 64 }).notNull().default('active'),
   headline: text('headline').notNull(),
   description: text('description').notNull(),
   seoTitle: text('seo_title').notNull(),
   seoDescription: text('seo_description').notNull(),
-  typicalBudgetRange: text('typical_budget_range').notNull(),
+  typicalBudgetRange: varchar('typical_budget_range', { length: 128 }).notNull(),
   differentiatorNote: text('differentiator_note').notNull(),
-  specialtiesJson: text('specialties_json').notNull().default('[]'),
-  faqsJson: text('faqs_json').notNull().default('[]'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
+  specialtiesJson: mediumtext('specialties_json').notNull(),
+  faqsJson: mediumtext('faqs_json').notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
+  updatedAt: varchar('updated_at', { length: 64 }).notNull(),
 });
 
-export const agencies = sqliteTable('agencies', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  slug: text('slug').notNull().unique(),
+export const agencies = mysqlTable('agencies', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 191 }).notNull().unique(),
   name: text('name').notNull(),
   tagline: text('tagline').notNull(),
   website: text('website').notNull(),
-  logoUrl: text('logo_url').notNull().default(''),
+  logoUrl: text('logo_url').notNull(),
   headquarters: text('headquarters').notNull(),
-  city: text('city').notNull().default(''),
-  country: text('country').notNull().default(''),
-  region: text('region').notNull(),
-  teamSize: text('team_size').notNull(),
-  minBudget: text('min_budget').notNull(),
-  hourlyBand: text('hourly_band').notNull(),
-  verticalsJson: text('verticals_json').notNull().default('[]'),
-  specialtiesJson: text('specialties_json').notNull().default('[]'),
-  claimed: integer('claimed', { mode: 'boolean' }).notNull().default(false),
-  verified: integer('verified', { mode: 'boolean' }).notNull().default(false),
-  featuredInJson: text('featured_in_json').notNull().default('[]'),
-  summary: text('summary').notNull(),
-  highlightsJson: text('highlights_json').notNull().default('[]'),
-  healthcareJson: text('healthcare_json'),
-  aiAgentsJson: text('ai_agents_json'),
-  marketingJson: text('marketing_json'),
-  status: text('status').notNull().default('published'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
+  city: varchar('city', { length: 191 }).notNull().default(''),
+  country: varchar('country', { length: 191 }).notNull().default(''),
+  region: varchar('region', { length: 191 }).notNull(),
+  teamSize: varchar('team_size', { length: 64 }).notNull(),
+  minBudget: varchar('min_budget', { length: 64 }).notNull(),
+  hourlyBand: varchar('hourly_band', { length: 64 }).notNull(),
+  verticalsJson: text('verticals_json').notNull(),
+  specialtiesJson: text('specialties_json').notNull(),
+  claimed: boolean('claimed').notNull().default(false),
+  verified: boolean('verified').notNull().default(false),
+  featuredInJson: text('featured_in_json').notNull(),
+  summary: mediumtext('summary').notNull(),
+  highlightsJson: mediumtext('highlights_json').notNull(),
+  healthcareJson: mediumtext('healthcare_json'),
+  aiAgentsJson: mediumtext('ai_agents_json'),
+  marketingJson: mediumtext('marketing_json'),
+  status: varchar('status', { length: 64 }).notNull().default('published'),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
+  updatedAt: varchar('updated_at', { length: 64 }).notNull(),
 });
 
-export const users = sqliteTable('users', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  email: text('email').notNull().unique(),
+export const users = mysqlTable('users', {
+  id: int('id').autoincrement().primaryKey(),
+  email: varchar('email', { length: 191 }).notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   name: text('name').notNull(),
-  role: text('role').notNull().default('agency'),
-  agencyId: integer('agency_id').references(() => agencies.id, { onDelete: 'set null' }),
-  createdAt: text('created_at').notNull(),
+  role: varchar('role', { length: 64 }).notNull().default('agency'),
+  agencyId: int('agency_id').references(() => agencies.id, { onDelete: 'set null' }),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const sessions = sqliteTable('sessions', {
-  id: text('id').primaryKey(),
-  userId: integer('user_id')
+export const sessions = mysqlTable('sessions', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  userId: int('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  expiresAt: text('expires_at').notNull(),
-  createdAt: text('created_at').notNull(),
+  expiresAt: varchar('expires_at', { length: 64 }).notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const agencyClaims = sqliteTable('agency_claims', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  agencyId: integer('agency_id').references(() => agencies.id, { onDelete: 'set null' }),
-  requestType: text('request_type').notNull(),
-  verticalSlug: text('vertical_slug').notNull(),
+export const agencyClaims = mysqlTable('agency_claims', {
+  id: int('id').autoincrement().primaryKey(),
+  agencyId: int('agency_id').references(() => agencies.id, { onDelete: 'set null' }),
+  requestType: varchar('request_type', { length: 64 }).notNull(),
+  verticalSlug: varchar('vertical_slug', { length: 128 }).notNull(),
   agencyName: text('agency_name').notNull(),
   website: text('website').notNull(),
-  contactEmail: text('contact_email').notNull(),
-  minBudget: text('min_budget').notNull(),
-  details: text('details').notNull(),
-  status: text('status').notNull().default('pending'),
-  adminNotes: text('admin_notes').notNull().default(''),
-  createdAt: text('created_at').notNull(),
-  reviewedAt: text('reviewed_at'),
+  contactEmail: varchar('contact_email', { length: 191 }).notNull(),
+  minBudget: varchar('min_budget', { length: 64 }).notNull(),
+  details: mediumtext('details').notNull(),
+  status: varchar('status', { length: 64 }).notNull().default('pending'),
+  adminNotes: text('admin_notes').notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
+  reviewedAt: varchar('reviewed_at', { length: 64 }),
 });
 
-export const matchRequests = sqliteTable('match_requests', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  verticalSlug: text('vertical_slug').notNull(),
-  preferredAgencySlug: text('preferred_agency_slug'),
-  budgetTier: text('budget_tier').notNull(),
+export const matchRequests = mysqlTable('match_requests', {
+  id: int('id').autoincrement().primaryKey(),
+  verticalSlug: varchar('vertical_slug', { length: 128 }).notNull(),
+  preferredAgencySlug: varchar('preferred_agency_slug', { length: 191 }),
+  budgetTier: varchar('budget_tier', { length: 64 }).notNull(),
   buyerName: text('buyer_name').notNull(),
-  buyerEmail: text('buyer_email').notNull(),
-  brief: text('brief').notNull(),
-  specsJson: text('specs_json').notNull().default('{}'),
-  status: text('status').notNull().default('new'),
-  createdAt: text('created_at').notNull(),
+  buyerEmail: varchar('buyer_email', { length: 191 }).notNull(),
+  brief: mediumtext('brief').notNull(),
+  specsJson: mediumtext('specs_json').notNull(),
+  status: varchar('status', { length: 64 }).notNull().default('new'),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const leadAssignments = sqliteTable('lead_assignments', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  matchRequestId: integer('match_request_id')
+export const leadAssignments = mysqlTable('lead_assignments', {
+  id: int('id').autoincrement().primaryKey(),
+  matchRequestId: int('match_request_id')
     .notNull()
     .references(() => matchRequests.id, { onDelete: 'cascade' }),
-  agencyId: integer('agency_id')
+  agencyId: int('agency_id')
     .notNull()
     .references(() => agencies.id, { onDelete: 'cascade' }),
-  status: text('status').notNull().default('sent'),
-  notes: text('notes').notNull().default(''),
-  createdAt: text('created_at').notNull(),
+  status: varchar('status', { length: 64 }).notNull().default('sent'),
+  notes: text('notes').notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const analyticsEvents = sqliteTable('analytics_events', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  agencyId: integer('agency_id')
+export const analyticsEvents = mysqlTable('analytics_events', {
+  id: int('id').autoincrement().primaryKey(),
+  agencyId: int('agency_id')
     .notNull()
     .references(() => agencies.id, { onDelete: 'cascade' }),
-  eventType: text('event_type').notNull(),
-  sourcePath: text('source_path').notNull().default('/'),
-  referrer: text('referrer').notNull().default(''),
-  userAgent: text('user_agent').notNull().default(''),
-  createdAt: text('created_at').notNull(),
+  eventType: varchar('event_type', { length: 64 }).notNull(),
+  sourcePath: varchar('source_path', { length: 255 }).notNull().default('/'),
+  referrer: text('referrer').notNull(),
+  userAgent: text('user_agent').notNull(),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const sourcingKeywords = sqliteTable('sourcing_keywords', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  keyword: text('keyword').notNull().unique(),
-  verticalSlug: text('vertical_slug').notNull(),
-  specialtySlug: text('specialty_slug').notNull().default(''),
-  lastRunAt: text('last_run_at'),
-  resultsCount: integer('results_count').notNull().default(0),
-  createdAt: text('created_at').notNull(),
+export const sourcingKeywords = mysqlTable('sourcing_keywords', {
+  id: int('id').autoincrement().primaryKey(),
+  keyword: varchar('keyword', { length: 191 }).notNull().unique(),
+  verticalSlug: varchar('vertical_slug', { length: 128 }).notNull(),
+  specialtySlug: varchar('specialty_slug', { length: 191 }).notNull().default(''),
+  lastRunAt: varchar('last_run_at', { length: 64 }),
+  resultsCount: int('results_count').notNull().default(0),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });
 
-export const sourcingCandidates = sqliteTable('sourcing_candidates', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  keywordId: integer('keyword_id').references(() => sourcingKeywords.id, { onDelete: 'set null' }),
-  domain: text('domain').notNull().unique(),
+export const sourcingCandidates = mysqlTable('sourcing_candidates', {
+  id: int('id').autoincrement().primaryKey(),
+  keywordId: int('keyword_id').references(() => sourcingKeywords.id, { onDelete: 'set null' }),
+  domain: varchar('domain', { length: 191 }).notNull().unique(),
   sourceUrl: text('source_url').notNull(),
   serpTitle: text('serp_title').notNull(),
-  serpSnippet: text('serp_snippet').notNull().default(''),
-  serpPosition: integer('serp_position').notNull().default(0),
-  verticalSlug: text('vertical_slug').notNull(),
-  specialtySlug: text('specialty_slug').notNull().default(''),
+  serpSnippet: text('serp_snippet').notNull(),
+  serpPosition: int('serp_position').notNull().default(0),
+  verticalSlug: varchar('vertical_slug', { length: 128 }).notNull(),
+  specialtySlug: varchar('specialty_slug', { length: 191 }).notNull().default(''),
   extractedName: text('extracted_name').notNull(),
-  extractedTagline: text('extracted_tagline').notNull().default(''),
-  logoUrl: text('logo_url').notNull().default(''),
-  headquarters: text('headquarters').notNull().default(''),
-  city: text('city').notNull().default(''),
-  country: text('country').notNull().default(''),
-  detectedSignalsJson: text('detected_signals_json').notNull().default('[]'),
-  contactEmail: text('contact_email').notNull().default(''),
-  status: text('status').notNull().default('new'), // 'new' | 'imported' | 'ignored'
-  createdAt: text('created_at').notNull(),
+  extractedTagline: text('extracted_tagline').notNull(),
+  logoUrl: text('logo_url').notNull(),
+  headquarters: text('headquarters').notNull(),
+  city: varchar('city', { length: 191 }).notNull().default(''),
+  country: varchar('country', { length: 191 }).notNull().default(''),
+  detectedSignalsJson: text('detected_signals_json').notNull(),
+  contactEmail: varchar('contact_email', { length: 191 }).notNull().default(''),
+  status: varchar('status', { length: 64 }).notNull().default('new'),
+  createdAt: varchar('created_at', { length: 64 }).notNull(),
 });

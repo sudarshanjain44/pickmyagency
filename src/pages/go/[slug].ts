@@ -7,7 +7,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     return new Response('Missing agency slug', { status: 400 });
   }
 
-  const agency = getAgencyBySlug(slug);
+  const agency = await getAgencyBySlug(slug);
   if (!agency || agency.status !== 'published') {
     return new Response('Agency not found', { status: 404 });
   }
@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   const referrer = request.headers.get('referer') || '';
   const userAgent = request.headers.get('user-agent') || '';
 
-  logAnalyticsEvent({
+  await logAnalyticsEvent({
     agencyId: agency.id,
     eventType: 'outbound_click',
     sourcePath: from,

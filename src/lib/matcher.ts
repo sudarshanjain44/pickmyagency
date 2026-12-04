@@ -211,11 +211,11 @@ function buildAgencyCorpus(agency: HydratedAgency): string {
   }).toLowerCase();
 }
 
-export function runRuleBasedMatcher(input: MatchQuery, limit = 3): {
+export async function runRuleBasedMatcher(input: MatchQuery, limit = 3): Promise<{
   matches: ScoredAgencyMatch[];
   interpreted: MatchQuery;
   noMatchReason?: string;
-} {
+}> {
   const freeText = (input.freeText || '').trim();
   const freeParsed = freeText ? parseFreeTextToQuery(freeText) : {};
   const vertical = input.vertical && input.vertical !== 'all' ? input.vertical : freeParsed.vertical;
@@ -245,7 +245,7 @@ export function runRuleBasedMatcher(input: MatchQuery, limit = 3): {
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
 
-  const all = getPublishedAgencies();
+  const all = await getPublishedAgencies();
   const pool = vertical ? all.filter((a) => a.verticals.includes(vertical)) : all;
 
   // Guard 2: If freeText specified a service keyword not in KEYWORD_RULES, require agencies to actually match it

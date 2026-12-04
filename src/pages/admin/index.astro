@@ -5,8 +5,8 @@ import { getAdminOverviewStats, getAllVerticals } from '../../lib/queries';
 import { getConfiguredSerpProvider } from '../../lib/sourcing';
 
 const user = Astro.locals.user;
-const verticals = getAllVerticals();
-const stats = getAdminOverviewStats();
+const verticals = await getAllVerticals();
+const stats = await getAdminOverviewStats();
 const serpProvider = getConfiguredSerpProvider();
 
 const agencyMap = new Map(stats.allAgencies.map((a) => [a.id, a]));

@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'agencyId required' }), { status: 400 });
     }
 
-    const existing = db
+    const [existing] = await db
       .select()
       .from(leadAssignments)
       .where(
@@ -30,24 +30,22 @@ export const POST: APIRoute = async ({ request }) => {
           eq(leadAssignments.agencyId, agencyId)
         )
       )
-      .get();
+      .limit(1);
 
     if (!existing) {
-      db.insert(leadAssignments)
+      await db.insert(leadAssignments)
         .values({
           matchRequestId,
           agencyId,
           status: 'sent',
           notes,
           createdAt: now,
-        })
-        .run();
+        });
     }
 
-    db.update(matchRequests)
+    await db.update(matchRequests)
       .set({ status: 'matched' })
-      .where(eq(matchRequests.id, matchRequestId))
-      .run();
+      .where(eq(matchRequests.id, matchRequestId));
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
@@ -60,7 +58,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!['new', 'matched', 'closed'].includes(status)) {
       return new Response(JSON.stringify({ error: 'Invalid status' }), { status: 400 });
     }
-    db.update(matchRequests).set({ status }).where(eq(matchRequests.id, matchRequestId)).run();
+    await db.update(matchRequests).set({ status }).where(eq(matchRequests.id, matchRequestId));
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

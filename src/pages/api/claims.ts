@@ -23,11 +23,11 @@ export const POST: APIRoute = async ({ request }) => {
 
   let matchedAgencyId: number | null = null;
   if (claimSlug) {
-    const existing = db.select().from(agencies).where(eq(agencies.slug, claimSlug)).get();
+    const [existing] = await db.select().from(agencies).where(eq(agencies.slug, claimSlug)).limit(1);
     if (existing) matchedAgencyId = existing.id;
   }
 
-  const res = db
+  const [res] = await db
     .insert(agencyClaims)
     .values({
       agencyId: matchedAgencyId,
@@ -41,11 +41,10 @@ export const POST: APIRoute = async ({ request }) => {
       status: 'pending',
       adminNotes: '',
       createdAt: new Date().toISOString(),
-    })
-    .run();
+    });
 
   return new Response(
-    JSON.stringify({ ok: true, claimId: Number(res.lastInsertRowid) }),
+    JSON.stringify({ ok: true, claimId: Number(res.insertId) }),
     { status: 201, headers: { 'Content-Type': 'application/json' } }
   );
 };

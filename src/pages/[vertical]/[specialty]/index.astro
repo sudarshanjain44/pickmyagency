@@ -11,14 +11,14 @@ import {
 const verticalSlug = Astro.params.vertical || '';
 const specialtySlug = Astro.params.specialty || '';
 
-const vertical = getVerticalBySlug(verticalSlug);
+const vertical = await getVerticalBySlug(verticalSlug);
 const specialty = vertical?.specialties.find((s) => s.slug === specialtySlug);
 
 if (!vertical || vertical.status !== 'active' || !specialty) {
   return new Response('Specialty page not found.', { status: 404 });
 }
 
-const allAgencies = getPublishedAgencies();
+const allAgencies = await getPublishedAgencies();
 const filteredAgencies = sortHydratedAgenciesForContext(
   allAgencies.filter(
     (a) => a.verticals.includes(vertical.slug) && a.specialties.includes(specialty.slug)

@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? body.capabilities.map((c: unknown) => String(c).trim()).filter(Boolean)
       : [];
 
-    const result = runRuleBasedMatcher(
+    const result = await runRuleBasedMatcher(
       { vertical, capabilities, country, budget, freeText },
       3
     );
@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const now = new Date().toISOString();
-    const res = db
+    const [res] = await db
       .insert(matchRequests)
       .values({
         verticalSlug,
@@ -62,20 +62,18 @@ export const POST: APIRoute = async ({ request }) => {
         }),
         status: matchedIds.length > 0 ? 'matched' : 'new',
         createdAt: now,
-      })
-      .run();
+      });
 
-    const matchId = Number(res.lastInsertRowid);
+    const matchId = Number(res.insertId);
     for (const agencyId of matchedIds.slice(0, 3)) {
-      db.insert(leadAssignments)
+      await db.insert(leadAssignments)
         .values({
           matchRequestId: matchId,
           agencyId,
           status: 'sent',
           notes: 'Auto-matched by rule-based Match Bot.',
           createdAt: now,
-        })
-        .run();
+        });
     }
 
     return new Response(JSON.stringify({ ok: true, matchId }), {
