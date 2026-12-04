@@ -1,0 +1,52 @@
+---
+import type { HydratedAgency } from '../lib/queries';
+
+interface Props {
+  agency: Pick<HydratedAgency, 'name' | 'website' | 'logoUrl'>;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const { agency, size = 'md' } = Astro.props;
+
+const domain = (() => {
+  try {
+    return new URL(agency.website).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+})();
+
+const initials = agency.name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w) => w[0]?.toUpperCase() ?? '')
+  .join('');
+
+const primarySrc =
+  agency.logoUrl || (domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : '');
+const fallbackFavicon = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : '';
+
+const sizeClasses =
+  size === 'sm'
+    ? 'h-8 w-8 rounded-lg text-[10px] p-1'
+    : size === 'lg'
+    ? 'h-16 w-16 rounded-2xl text-lg p-2'
+    : 'h-11 w-11 rounded-xl text-xs p-1.5';
+---
+
+<div
+  class={`relative flex shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-white font-bold text-teal-800 shadow-2xs ${sizeClasses}`}
+>
+  <span class="tracking-tight select-none">{initials || 'AG'}</span>
+  {primarySrc && (
+    <img
+      src={primarySrc}
+      alt={`${agency.name} logo`}
+      loading="lazy"
+      data-fallback-src={fallbackFavicon}
+      class="absolute inset-0 h-full w-full bg-white object-contain p-1.5"
+      onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.style.display = 'none'; }"
+    />
+  )}
+</div>

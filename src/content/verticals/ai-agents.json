@@ -1,0 +1,67 @@
+{
+  "slug": "ai-agents",
+  "name": "Vertical AI & Voice Agent Agencies",
+  "shortName": "Vertical AI & Voice",
+  "wave": "wave-1",
+  "status": "active",
+  "headline": "Curated AI Automation & Voice Agent Agencies",
+  "description": "Find technical AI integrators building production voice agents, workflow automation, and RAG pipelines—vetted by framework stack, reliability practices, and compliance readiness.",
+  "seoTitle": "Best Vertical AI & Voice Agent Agencies (2026 Directory) | FindMyAgency",
+  "seoDescription": "Discover vetted Voice AI and workflow automation agencies building with Vapi, Retell AI, n8n, LangGraph, and custom Python pipelines across healthcare, real estate, and B2B ops.",
+  "typicalBudgetRange": "$10k – $100k+",
+  "differentiatorNote": "Built to separate production engineering teams (with fallback handling, latency tuning, and CRM/EHR writebacks) from brittle no-code wrapper shops.",
+  "specialties": [
+    {
+      "slug": "hipaa-voice-ai-agencies",
+      "title": "Healthcare & HIPAA Voice AI Agencies",
+      "shortLabel": "Healthcare Voice AI",
+      "description": "Agencies deploying compliant inbound patient scheduling, intake triage, and reminder voice agents integrated with EHRs.",
+      "targetKeywords": ["hipaa voice ai agency", "healthcare voice ai developers", "ai patient scheduling agency"]
+    },
+    {
+      "slug": "voice-ai-development-agencies",
+      "title": "Voice AI Implementation Agencies (Vapi & Retell)",
+      "shortLabel": "Voice AI (Vapi/Retell)",
+      "description": "Specialists in low-latency telephony routing, Vapi, Retell AI, ElevenLabs, and live CRM calendar booking.",
+      "targetKeywords": ["vapi agency", "retell ai agency", "voice ai development agency"]
+    },
+    {
+      "slug": "workflow-automation-agencies",
+      "title": "Operations & Workflow AI Automation Agencies",
+      "shortLabel": "Workflow Automation",
+      "description": "Technical ops teams building maintainable internal automations across n8n, Make, APIs, and custom LLM microservices.",
+      "targetKeywords": ["n8n automation agency", "ai workflow automation agency", "b2b ai integration partner"]
+    },
+    {
+      "slug": "gtm-outbound-ai-agencies",
+      "title": "Revenue & Outbound AI Automation Agencies",
+      "shortLabel": "GTM & Revenue AI",
+      "description": "Agencies connecting enrichment waterfalls, CRM webhooks, and AI research agents to scale B2B outbound pipelines.",
+      "targetKeywords": ["ai outbound agency", "clay automation agency", "revenue ai agency"]
+    },
+    {
+      "slug": "voice-ai-agencies-india",
+      "title": "Voice AI & Vernacular Agent Agencies in India",
+      "shortLabel": "Voice AI (India)",
+      "description": "Indian Voice AI engineering partners building Hindi, Hinglish, and regional-language phone agents using Bolna, Sarvam AI, Vapi, and Retell AI.",
+      "targetKeywords": ["voice ai agency india", "hindi voice ai agency", "bolna voice ai partner"]
+    },
+    {
+      "slug": "whatsapp-automation-agencies-india",
+      "title": "WhatsApp & Business Automation Agencies in India",
+      "shortLabel": "WhatsApp & CRM (India)",
+      "description": "Automation agencies integrating WhatsApp Business API, n8n, Zoho CRM, Razorpay/UPI, and Tally workflows for Indian D2C, healthcare, and B2B teams.",
+      "targetKeywords": ["whatsapp automation agency india", "whatsapp business api n8n agency", "zoho whatsapp ai agency india"]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "How do you vet AI agencies against low-quality template builders?",
+      "answer": "We focus on agencies demonstrating production engineering practices: error fallback logic, human-in-the-loop escalations, API ownership handoff, and deep CRM or EHR integration."
+    },
+    {
+      "question": "What does a production Voice AI agent implementation cost?",
+      "answer": "Focused inbound/outbound voice deployments with CRM booking typically start around $10k–$25k for setup plus ongoing monitoring/optimization retainers, while HIPAA-regulated or multi-system enterprise builds run $30k–$100k+."
+    }
+  ]
+}

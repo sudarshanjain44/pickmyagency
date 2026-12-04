@@ -1,0 +1,501 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div id="match-bot-root" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+  <!-- Floating Chat Drawer -->
+  <div
+    id="match-bot-panel"
+    class="hidden w-[calc(100vw-2.5rem)] sm:w-[400px] max-h-[82vh] flex-col overflow-hidden rounded-2xl border border-[#E5E4DE] bg-[#F5F4F0] shadow-2xl shadow-black/20"
+    role="dialog"
+    aria-label="FindMyAgency Rule-Based Match Bot"
+  >
+    <!-- Header -->
+    <div class="flex items-center justify-between bg-[#111315] px-4 py-3 text-white">
+      <div class="flex items-center gap-2.5">
+        <span class="relative flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/40">
+          <Icon name="bot" class="h-4 w-4" />
+          <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#111315]"></span>
+        </span>
+        <div>
+          <p class="font-display text-sm font-bold leading-none text-white">Match Agent</p>
+          <p class="mt-0.5 font-mono text-[10px] text-slate-400">Rule-based shortlister &bull; Live DB</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          id="bot-reset-btn"
+          class="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          id="bot-close-btn"
+          class="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+          aria-label="Close Match Bot"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages & Interactive Area -->
+    <div
+      id="bot-messages"
+      class="flex-1 space-y-3 overflow-y-auto p-4 text-sm"
+      style="max-height: 54vh;"
+    ></div>
+
+    <!-- Quick Reply Controls -->
+    <div id="bot-controls" class="border-t border-[#E5E4DE] bg-white px-3.5 py-2.5"></div>
+
+    <!-- Free-text Input -->
+    <form id="bot-text-form" class="flex items-center gap-2 border-t border-[#E5E4DE] bg-white px-3 py-2.5">
+      <input
+        id="bot-text-input"
+        type="text"
+        placeholder='Type e.g. "marketing agencies in Pune" or "ABDM"...'
+        class="flex-1 rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/60 px-3 py-2 text-xs text-[#111315] placeholder:text-slate-400 focus:border-[#1E40AF] focus:bg-white focus:outline-none"
+      />
+      <button
+        type="submit"
+        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E40AF] text-white hover:bg-[#1D4ED8]"
+        aria-label="Send query"
+      >
+        <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </button>
+    </form>
+  </div>
+
+  <!-- Floating Trigger Bubble -->
+  <button
+    type="button"
+    id="bot-toggle-btn"
+    class="group inline-flex items-center gap-2.5 rounded-full bg-[#111315] px-4 py-3 text-sm font-bold text-white shadow-xl shadow-black/25 ring-1 ring-white/10 transition-all hover:-translate-y-0.5 hover:bg-[#1E40AF]"
+    aria-expanded="false"
+    aria-controls="match-bot-panel"
+  >
+    <span class="relative flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/20 text-blue-300">
+      <Icon name="bot" class="h-4 w-4" />
+      <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    </span>
+    <span class="font-display text-xs tracking-tight sm:text-sm">Match Bot</span>
+  </button>
+</div>
+
+<script>
+  const panel = document.getElementById('match-bot-panel');
+  const toggleBtn = document.getElementById('bot-toggle-btn');
+  const closeBtn = document.getElementById('bot-close-btn');
+  const resetBtn = document.getElementById('bot-reset-btn');
+  const messagesEl = document.getElementById('bot-messages');
+  const controlsEl = document.getElementById('bot-controls');
+  const textForm = document.getElementById('bot-text-form') as HTMLFormElement | null;
+  const textInput = document.getElementById('bot-text-input') as HTMLInputElement | null;
+
+  interface BotState {
+    step: number;
+    vertical: string;
+    capabilities: string[];
+    country: string;
+    budget: string;
+    freeText: string;
+    lastMatches: any[];
+  }
+
+  let state: BotState = {
+    step: 1,
+    vertical: '',
+    capabilities: [],
+    country: '',
+    budget: '',
+    freeText: '',
+    lastMatches: [],
+  };
+
+  const scrollToBottom = () => {
+    if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const addBotBubble = (html: string) => {
+    if (!messagesEl) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'flex justify-start';
+    wrap.innerHTML = `<div class="max-w-[92%] rounded-2xl rounded-tl-sm border border-[#E5E4DE] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#111315] shadow-2xs">${html}</div>`;
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+  };
+
+  const addUserBubble = (text: string) => {
+    if (!messagesEl) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'flex justify-end';
+    wrap.innerHTML = `<div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#1E40AF] px-3.5 py-2 text-xs font-medium text-white shadow-2xs">${escapeHtml(text)}</div>`;
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+  };
+
+  const renderMatchesCard = (matches: any[]) => {
+    if (!messagesEl) return;
+    if (!matches.length) {
+      addBotBubble('No exact matches found. Try clearing location or clicking <strong>Reset</strong>.');
+      return;
+    }
+
+    const cardsHtml = matches
+      .map((m) => {
+        const initials = m.name
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w: string) => (w[0] || '').toUpperCase())
+          .join('');
+        const reasons = (m.reasons || [])
+          .map((r: string) => `<span class="rounded bg-[#F5F4F0] px-1.5 py-0.5 text-[10px] font-medium text-slate-700">${escapeHtml(r)}</span>`)
+          .join('');
+        const logoImg = m.logoUrl
+          ? `<img src="${escapeHtml(m.logoUrl)}" alt="${escapeHtml(m.name)}" class="h-8 w-8 rounded-lg border border-[#E5E4DE] bg-white object-contain p-1" onerror="this.style.display='none'" />`
+          : `<span class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] text-[10px] font-bold text-[#1E40AF]">${escapeHtml(initials)}</span>`;
+
+        return `
+          <div class="rounded-xl border border-[#E5E4DE] bg-white p-3 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${logoImg}
+                <div class="min-w-0">
+                  <a href="/agencies/${escapeHtml(m.slug)}/" class="block truncate text-xs font-bold text-[#111315] hover:text-[#1E40AF]">
+                    ${escapeHtml(m.name)}
+                  </a>
+                  <p class="truncate text-[11px] text-slate-500">${escapeHtml(m.flag)} ${escapeHtml(m.headquarters || m.country || 'Global')}</p>
+                </div>
+              </div>
+              <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-600/20">
+                ${m.matchPercent}% match
+              </span>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1">${reasons}</div>
+            <div class="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+              <a href="/agencies/${escapeHtml(m.slug)}/" class="font-semibold text-[#1E40AF] hover:underline">View Specs &rarr;</a>
+              <a href="/go/${escapeHtml(m.slug)}?from=/bot" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-500 hover:text-[#111315]">Website &#8599;</a>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const container = document.createElement('div');
+    container.className = 'space-y-2';
+    container.innerHTML = cardsHtml;
+    messagesEl.appendChild(container);
+    scrollToBottom();
+  };
+
+  const runMatchRequest = async () => {
+    addBotBubble('Checking indexed agencies against your criteria...');
+    const res = await fetch('/api/bot-match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'match',
+        vertical: state.vertical,
+        capabilities: state.capabilities,
+        country: state.country,
+        budget: state.budget,
+        freeText: state.freeText,
+      }),
+    });
+    const data = await res.json().catch(() => ({ matches: [] }));
+    state.lastMatches = data.matches || [];
+    if (state.lastMatches.length === 0) {
+      addBotBubble(escapeHtml(data.noMatchReason || 'No matching studios found for that query.'));
+      if (controlsEl) {
+        controlsEl.innerHTML = `
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="bot-no-match-reset" class="flex-1 rounded-xl bg-[#111315] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]">
+              Browse Active Tracks
+            </button>
+            <a href="/match/" class="rounded-xl border border-[#E5E4DE] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#F5F4F0]">
+              Custom Brief
+            </a>
+          </div>
+        `;
+        document.getElementById('bot-no-match-reset')?.addEventListener('click', resetBot);
+      }
+      return;
+    }
+    addBotBubble(`Here are the top <strong>${state.lastMatches.length} matches</strong>:`);
+    renderMatchesCard(state.lastMatches);
+    renderLeadCaptureControls();
+  };
+
+  const renderLeadCaptureControls = () => {
+    if (!controlsEl) return;
+    controlsEl.innerHTML = `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="bot-open-lead-btn" class="flex-1 rounded-xl bg-[#111315] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]">
+            Send Brief to These ${state.lastMatches.length} Agencies
+          </button>
+          <button type="button" id="bot-restart-inline" class="rounded-xl border border-[#E5E4DE] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#F5F4F0]">
+            New Search
+          </button>
+        </div>
+        <form id="bot-lead-form" class="hidden space-y-2 pt-1">
+          <input name="buyerName" type="text" required placeholder="Your Name" class="w-full rounded-lg border border-[#E5E4DE] px-2.5 py-1.5 text-xs" />
+          <input name="buyerEmail" type="email" required placeholder="Work Email" class="w-full rounded-lg border border-[#E5E4DE] px-2.5 py-1.5 text-xs" />
+          <button type="submit" class="w-full rounded-lg bg-[#1E40AF] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
+            Route Brief Now
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('bot-restart-inline')?.addEventListener('click', resetBot);
+    const openLeadBtn = document.getElementById('bot-open-lead-btn');
+    const leadForm = document.getElementById('bot-lead-form') as HTMLFormElement | null;
+
+    openLeadBtn?.addEventListener('click', () => {
+      leadForm?.classList.toggle('hidden');
+    });
+
+    leadForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(leadForm);
+      const res = await fetch('/api/bot-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'save_lead',
+          buyerName: fd.get('buyerName'),
+          buyerEmail: fd.get('buyerEmail'),
+          vertical: state.vertical || 'healthcare',
+          budget: state.budget || '$25k-$50k',
+          country: state.country || 'Any Location',
+          capabilities: state.capabilities,
+          brief: state.freeText || `Matched via bot (${state.capabilities.join(', ')})`,
+          matchedIds: state.lastMatches.map((m) => m.id),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        controlsEl.innerHTML = `<p class="text-center text-xs font-semibold text-emerald-700">Brief #${data.matchId} saved &amp; routed to ${state.lastMatches.length} agencies!</p>`;
+      }
+    });
+  };
+
+  const renderStepControls = () => {
+    if (!controlsEl) return;
+
+    if (state.step === 1) {
+      controlsEl.innerHTML = `
+        <p class="mb-2 text-[11px] font-semibold text-slate-500">Pick a track (or type below):</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-pick-vertical="healthcare" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">🏥 Healthcare &amp; EHR</button>
+          <button type="button" data-pick-vertical="ai-agents" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">🤖 AI, Voice &amp; WhatsApp</button>
+          <button type="button" data-pick-vertical="marketing" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">📈 Growth &amp; Marketing</button>
+          <button type="button" data-pick-vertical="all" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">🌐 Any Vertical</button>
+        </div>
+      `;
+      controlsEl.querySelectorAll<HTMLButtonElement>('[data-pick-vertical]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.vertical = btn.dataset.pickVertical || 'all';
+          addUserBubble(btn.textContent?.trim() || state.vertical);
+          state.step = 2;
+          addBotBubble('What stack or compliance do you need? (Pick 1+ or skip)');
+          renderStepControls();
+        });
+      });
+      return;
+    }
+
+    if (state.step === 2) {
+      const chips =
+        state.vertical === 'healthcare'
+          ? [
+              { id: 'epic', label: 'Epic EHR' },
+              { id: 'athenahealth', label: 'athenahealth' },
+              { id: 'fhir', label: 'FHIR R4 / HL7' },
+              { id: 'hipaa', label: 'HIPAA & BAA' },
+              { id: 'abdm', label: '🇮🇳 ABDM India' },
+              { id: 'telehealth', label: 'Telehealth / RPM' },
+            ]
+          : state.vertical === 'ai-agents'
+          ? [
+              { id: 'voice ai', label: 'Voice AI (Vapi/Retell)' },
+              { id: 'bolna', label: '🇮🇳 Indic / Hindi Voice' },
+              { id: 'whatsapp', label: '🇮🇳 WhatsApp & Zoho' },
+              { id: 'n8n', label: 'n8n Automation' },
+              { id: 'clay', label: 'Clay / GTM' },
+              { id: 'hipaa', label: 'HIPAA-Ready' },
+            ]
+          : state.vertical === 'marketing'
+          ? [
+              { id: 'seo', label: 'SEO & Local Search' },
+              { id: 'ppc', label: 'Google & Meta Ads' },
+              { id: 'social media', label: 'Social & Brand' },
+              { id: 'content marketing', label: 'Content & Links' },
+              { id: 'martech', label: 'MarTech & CRM' },
+            ]
+          : [
+              { id: 'hipaa', label: 'HIPAA' },
+              { id: 'abdm', label: '🇮🇳 ABDM' },
+              { id: 'fhir', label: 'FHIR R4' },
+              { id: 'voice ai', label: 'Voice AI' },
+              { id: 'seo', label: 'SEO & Growth' },
+              { id: 'ppc', label: 'Google & Meta Ads' },
+            ];
+
+      controlsEl.innerHTML = `
+        <div class="flex flex-wrap gap-1.5">
+          ${chips
+            .map((c) => {
+              const active = state.capabilities.includes(c.id);
+              return `<button type="button" data-cap-chip="${c.id}" class="rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                active
+                  ? 'border-[#1E40AF] bg-[#1E40AF] text-white'
+                  : 'border-[#E5E4DE] bg-[#F5F4F0] text-[#111315] hover:border-[#1E40AF]'
+              }">${c.label}</button>`;
+            })
+            .join('')}
+        </div>
+        <button type="button" id="bot-next-loc" class="mt-2.5 w-full rounded-xl bg-[#111315] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]">
+          Continue (${state.capabilities.length} selected) &rarr;
+        </button>
+      `;
+
+      controlsEl.querySelectorAll<HTMLButtonElement>('[data-cap-chip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.capChip || '';
+          if (state.capabilities.includes(id)) {
+            state.capabilities = state.capabilities.filter((x) => x !== id);
+          } else {
+            state.capabilities.push(id);
+          }
+          renderStepControls();
+        });
+      });
+
+      document.getElementById('bot-next-loc')?.addEventListener('click', () => {
+        addUserBubble(state.capabilities.length ? state.capabilities.join(', ') : 'Any capability');
+        state.step = 3;
+        addBotBubble('Preferred agency headquarters location?');
+        renderStepControls();
+      });
+      return;
+    }
+
+    if (state.step === 3) {
+      const locs = [
+        { val: 'Any Location', label: '🌐 Any Location' },
+        { val: 'United States', label: '🇺🇸 United States' },
+        { val: 'India', label: '🇮🇳 India' },
+        { val: 'United Kingdom / Europe', label: '🇬🇧 UK / Europe' },
+      ];
+      controlsEl.innerHTML = `
+        <div class="flex flex-wrap gap-1.5">
+          ${locs
+            .map(
+              (l) =>
+                `<button type="button" data-pick-loc="${l.val}" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">${l.label}</button>`
+            )
+            .join('')}
+        </div>
+      `;
+      controlsEl.querySelectorAll<HTMLButtonElement>('[data-pick-loc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.country = btn.dataset.pickLoc || 'Any Location';
+          addUserBubble(btn.textContent?.trim() || state.country);
+          state.step = 4;
+          addBotBubble('Target project budget?');
+          renderStepControls();
+        });
+      });
+      return;
+    }
+
+    if (state.step === 4) {
+      const budgets = ['$10k-$25k', '$25k-$50k', '$50k-$150k', '$150k+'];
+      controlsEl.innerHTML = `
+        <div class="flex flex-wrap gap-1.5">
+          ${budgets
+            .map(
+              (b) =>
+                `<button type="button" data-pick-budget="${b}" class="rounded-lg border border-[#E5E4DE] bg-[#F5F4F0] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#111315] hover:border-[#1E40AF] hover:bg-blue-50">${b}</button>`
+            )
+            .join('')}
+        </div>
+      `;
+      controlsEl.querySelectorAll<HTMLButtonElement>('[data-pick-budget]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          state.budget = btn.dataset.pickBudget || '$25k-$50k';
+          addUserBubble(state.budget);
+          state.step = 5;
+          await runMatchRequest();
+        });
+      });
+    }
+  };
+
+  const resetBot = () => {
+    state = {
+      step: 1,
+      vertical: '',
+      capabilities: [],
+      country: '',
+      budget: '',
+      freeText: '',
+      lastMatches: [],
+    };
+    if (messagesEl) messagesEl.innerHTML = '';
+    addBotBubble(
+      'Tell me what you need—use the quick picks below or type a request like <em>"marketing agencies in Pune"</em> or <em>"ABDM India"</em>.'
+    );
+    renderStepControls();
+  };
+
+  const openPanel = () => {
+    panel?.classList.remove('hidden');
+    panel?.classList.add('flex');
+    toggleBtn?.setAttribute('aria-expanded', 'true');
+    if (messagesEl && messagesEl.children.length === 0) {
+      resetBot();
+    }
+  };
+
+  const closePanel = () => {
+    panel?.classList.add('hidden');
+    panel?.classList.remove('flex');
+    toggleBtn?.setAttribute('aria-expanded', 'false');
+  };
+
+  toggleBtn?.addEventListener('click', () => {
+    const isHidden = panel?.classList.contains('hidden');
+    if (isHidden) openPanel();
+    else closePanel();
+  });
+
+  closeBtn?.addEventListener('click', closePanel);
+  resetBtn?.addEventListener('click', resetBot);
+
+  textForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = (textInput?.value || '').trim();
+    if (!q) return;
+    if (textInput) textInput.value = '';
+    addUserBubble(q);
+    state.freeText = q;
+    state.step = 5;
+    await runMatchRequest();
+  });
+</script>

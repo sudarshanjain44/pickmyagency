@@ -1,0 +1,123 @@
+---
+import AgencyLogo from './AgencyLogo.astro';
+import Icon from './Icon.astro';
+import { getLocationFlag } from '../lib/location';
+import { getAgencyVerticalSnapshot, type HydratedAgency } from '../lib/queries';
+
+interface Props {
+  agency: HydratedAgency;
+  verticalSlug: string;
+  contextSlug: string;
+  sourcePath?: string;
+}
+
+const { agency, verticalSlug, contextSlug, sourcePath = '/' } = Astro.props;
+const isFeatured = agency.featuredIn.includes(contextSlug);
+const snapshot = getAgencyVerticalSnapshot(agency, verticalSlug);
+
+const searchHaystack = [
+  agency.name,
+  agency.tagline,
+  agency.summary,
+  agency.headquarters,
+  agency.city,
+  agency.country,
+  agency.region,
+  ...agency.specialties,
+  ...snapshot.filterTokens,
+]
+  .join(' ')
+  .toLowerCase();
+---
+
+<article
+  class={`agency-card group flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md ${
+    isFeatured ? 'border-amber-400 ring-1 ring-amber-400/30' : 'border-[#E5E4DE]'
+  }`}
+  data-name={agency.name.toLowerCase()}
+  data-featured={isFeatured ? '1' : '0'}
+  data-verified={agency.verified ? '1' : '0'}
+  data-verticals={agency.verticals.join(',')}
+  data-country={agency.country}
+  data-region={agency.region}
+  data-budget={agency.minBudget}
+  data-specialties={agency.specialties.join(',')}
+  data-tokens={snapshot.filterTokens.join('|').toLowerCase()}
+  data-search={searchHaystack}
+>
+  <div>
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <AgencyLogo agency={agency} size="md" />
+
+        <div class="min-w-0">
+          <h3 class="truncate text-base font-bold leading-snug text-[#111315]">
+            <a href={`/agencies/${agency.slug}/`} class="hover:text-[#1E40AF] transition-colors">
+              {agency.name}
+            </a>
+          </h3>
+          <div class="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+            <span aria-hidden="true" class="text-xs leading-none">{getLocationFlag(agency.country || agency.headquarters, agency.region)}</span>
+            <span class="truncate">{agency.headquarters || agency.country || agency.region}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 flex-col items-end gap-1">
+        {isFeatured && (
+          <span class="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            <Icon name="sparkles" class="h-3 w-3" />
+            Featured
+          </span>
+        )}
+        {agency.verified ? (
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-600/20">
+            <Icon name="shield-check" class="h-3 w-3" />
+            Verified
+          </span>
+        ) : (
+          <span class="inline-flex items-center rounded-full bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-medium text-slate-600">
+            Sourced
+          </span>
+        )}
+      </div>
+    </div>
+
+    <p class="mt-3 line-clamp-2 text-[13px] leading-relaxed text-slate-600">{agency.tagline}</p>
+
+    <div class="mt-3.5 flex flex-wrap gap-1.5">
+      <span class="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-[#1E40AF] ring-1 ring-blue-600/15">
+        <Icon name={verticalSlug === 'healthcare' ? 'shield-check' : verticalSlug === 'marketing' ? 'target' : 'bot'} class="h-3 w-3" />
+        {snapshot.primaryBadge}
+      </span>
+      <span class="inline-flex items-center gap-1 rounded-md bg-[#F5F4F0] px-2 py-1 font-mono text-[11px] font-medium text-slate-700">
+        <Icon name="wallet" class="h-3 w-3 text-slate-500" />
+        {agency.minBudget}
+      </span>
+      {snapshot.secondaryTags.slice(0, 3).map((tag) => (
+        <span class="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-slate-600 ring-1 ring-[#E5E4DE]">
+          {tag}
+        </span>
+      ))}
+    </div>
+  </div>
+
+  <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-sm">
+    <a
+      href={`/agencies/${agency.slug}/`}
+      class="inline-flex items-center gap-1.5 font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+    >
+      View Specs
+      <Icon name="arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+    </a>
+    <a
+      href={`/go/${agency.slug}?from=${encodeURIComponent(sourcePath)}`}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+    >
+      Website
+      <Icon name="external" class="h-3 w-3" />
+    </a>
+  </div>
+</article>

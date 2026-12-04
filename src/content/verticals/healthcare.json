@@ -1,0 +1,71 @@
+{
+  "slug": "healthcare",
+  "name": "Healthcare, HIPAA & EHR Integration Agencies",
+  "shortName": "Healthcare & EHR",
+  "wave": "wave-1",
+  "status": "active",
+  "headline": "Vetted HIPAA-Compliant & EHR Integration Agencies",
+  "description": "Compare digital health product studios and interoperability specialists filtered by BAA readiness, Epic/athenahealth/Cerner integrations, HL7/FHIR depth, and data residency.",
+  "seoTitle": "Best HIPAA-Compliant & EHR Integration Agencies (2026 Directory) | FindMyAgency",
+  "seoDescription": "Independent directory of HIPAA-compliant healthcare software studios and EHR integration agencies. Filter by BAA willingness, Epic, athenahealth, FHIR R4, and budget.",
+  "typicalBudgetRange": "$25k – $350k+",
+  "differentiatorNote": "Unlike generic directories, every healthcare listing tracks BAA posture, EHR marketplace experience (Epic, athenahealth, Cerner), and clinical interoperability standards (HL7, FHIR R4, DICOM).",
+  "specialties": [
+    {
+      "slug": "hipaa-compliant-app-development",
+      "title": "HIPAA-Compliant App Development Agencies",
+      "shortLabel": "HIPAA App Dev",
+      "description": "Studios that architect PHI-safe mobile and web apps with AES-256 encryption, RBAC, audit logs, and signed Business Associate Agreements (BAAs).",
+      "targetKeywords": ["hipaa compliant app development agency", "hipaa app developers", "healthcare software agency"]
+    },
+    {
+      "slug": "epic-ehr-integration-agencies",
+      "title": "Epic EHR Integration Agencies",
+      "shortLabel": "Epic Integration",
+      "description": "Engineering partners experienced with Epic App Orchard submissions, SMART on FHIR, and clinical workflow synchronization.",
+      "targetKeywords": ["epic integration agency", "epic app orchard developers", "epic fhir integration partner"]
+    },
+    {
+      "slug": "athenahealth-integration-partners",
+      "title": "athenahealth Integration Agencies",
+      "shortLabel": "athenahealth Integration",
+      "description": "Specialists in athenaOne APIs, athenahealth Marketplace certification, and outpatient clinical data pipelines.",
+      "targetKeywords": ["athenahealth integration agency", "athenahealth marketplace developers", "athenaone api partners"]
+    },
+    {
+      "slug": "hl7-fhir-development-agencies",
+      "title": "HL7 & FHIR Interoperability Agencies",
+      "shortLabel": "HL7 / FHIR",
+      "description": "Interoperability engineering teams building HL7 v2, FHIR R4, SMART on FHIR, and TEFCA-aligned healthcare data bridges.",
+      "targetKeywords": ["fhir development agency", "hl7 integration consultants", "smart on fhir developers"]
+    },
+    {
+      "slug": "telehealth-app-development-agencies",
+      "title": "Telehealth & RPM App Development Agencies",
+      "shortLabel": "Telehealth & RPM",
+      "description": "Product studios building virtual care platforms, WebRTC video consultations, remote patient monitoring (RPM), and patient portals.",
+      "targetKeywords": ["telehealth app development company", "remote patient monitoring software agency", "patient portal developers"]
+    },
+    {
+      "slug": "abdm-integration-agencies-india",
+      "title": "ABDM & ABHA Integration Agencies in India",
+      "shortLabel": "ABDM Integration (India)",
+      "description": "Indian healthcare IT studios and NHA-sandbox specialists building ABHA ID flows, HIP/HIU connectors, FHIR R4 mapping, STQC/CERT-IN security readiness, and DPDP compliance.",
+      "targetKeywords": ["abdm integration agency india", "abdm sandbox integration partner", "abha integration company india"]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Will these agencies sign a Business Associate Agreement (BAA)?",
+      "answer": "Many specialized healthcare studios will sign a BAA when handling Protected Health Information (PHI), while others act purely as code-only contractors in your VPC. Always confirm BAA terms directly during RFP scoping."
+    },
+    {
+      "question": "How much does an Epic or athenahealth EHR integration typically cost?",
+      "answer": "Simple read-only SMART on FHIR integrations often start around $25k–$50k, while bidirectional clinical workflows, marketplace certification, and multi-EHR middleware commonly run $60k–$200k+."
+    },
+    {
+      "question": "Why use a vertical healthcare directory instead of Clutch?",
+      "answer": "Generic B2B directories group healthcare agencies by broad industry percentages without tracking EHR ecosystems, FHIR/HL7 experience, FDA SaMD familiarity, or BAA willingness."
+    }
+  ]
+}

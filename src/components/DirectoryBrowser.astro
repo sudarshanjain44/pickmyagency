@@ -1,0 +1,509 @@
+---
+import AgencyCard from './AgencyCard.astro';
+import AgencyLogo from './AgencyLogo.astro';
+import Icon from './Icon.astro';
+import { getLocationFlag } from '../lib/location';
+import {
+  getAgencyVerticalSnapshot,
+  type HydratedAgency,
+  type HydratedVertical,
+} from '../lib/queries';
+
+interface Props {
+  vertical?: HydratedVertical | null;
+  agencies: HydratedAgency[];
+  contextSlug: string;
+  activeSpecialtySlug?: string;
+  showVerticalFilter?: boolean;
+}
+
+const {
+  vertical = null,
+  agencies,
+  contextSlug,
+  activeSpecialtySlug,
+  showVerticalFilter = false,
+} = Astro.props;
+
+const vSlug = vertical?.slug || 'all';
+const sourcePath = vertical
+  ? activeSpecialtySlug
+    ? `/${vSlug}/${activeSpecialtySlug}/`
+    : `/${vSlug}/`
+  : '/agencies/';
+
+// Compute dynamic country list sorted by frequency
+const countryCounts = new Map<string, number>();
+for (const ag of agencies) {
+  if (ag.country) {
+    countryCounts.set(ag.country, (countryCounts.get(ag.country) || 0) + 1);
+  }
+}
+const countries = Array.from(countryCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+const quickTokens =
+  vSlug === 'healthcare'
+    ? [
+        { label: 'Epic', token: 'epic' },
+        { label: 'athenahealth', token: 'athenahealth' },
+        { label: 'FHIR R4', token: 'fhir r4' },
+        { label: 'ABDM (India)', token: 'abdm' },
+        { label: 'Signs BAA (Yes)', token: 'baa:yes' },
+        { label: 'FDA SaMD', token: 'fda samd' },
+      ]
+    : vSlug === 'ai-agents'
+    ? [
+        { label: 'Vapi / Retell', token: 'vapi' },
+        { label: 'Bolna / Indic', token: 'bolna' },
+        { label: 'WhatsApp API', token: 'whatsapp api' },
+        { label: 'n8n / Make', token: 'n8n' },
+        { label: 'Clay GTM', token: 'clay' },
+        { label: 'HIPAA-Ready', token: 'hipaa-ready' },
+      ]
+    : vSlug === 'marketing'
+    ? [
+        { label: 'SEO & Organic', token: 'seo' },
+        { label: 'Performance / PPC', token: 'performance' },
+        { label: 'Social Media', token: 'social' },
+        { label: 'Content & Links', token: 'content' },
+        { label: 'MarTech & CRM', token: 'martech' },
+        { label: '4.8+ Rated', token: 'high rated' },
+      ]
+    : [
+        { label: 'HIPAA', token: 'hipaa' },
+        { label: 'ABDM', token: 'abdm' },
+        { label: 'FHIR R4', token: 'fhir r4' },
+        { label: 'Voice AI', token: 'voice ai' },
+        { label: 'SEO', token: 'seo' },
+        { label: 'Performance Ads', token: 'performance' },
+      ];
+
+const budgets = ['Any Budget', 'Not disclosed', '$1k+', '$5k+', '$10k+', '$25k+', '$50k+', '$100k+'];
+---
+
+<section class="directory-browser" data-directory-root>
+  <!-- Specialty Sub-hub Tabs -->
+  {vertical && vertical.specialties.length > 0 && (
+    <div class="mb-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        Specialty Sub-Hubs
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href={`/${vSlug}/`}
+          class={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            !activeSpecialtySlug
+              ? 'bg-[#111315] text-white shadow-2xs'
+              : 'bg-white text-slate-700 ring-1 ring-[#E5E4DE] hover:bg-slate-100'
+          }`}
+        >
+          <Icon name="layers" class="h-3.5 w-3.5" />
+          All {vertical.shortName}
+        </a>
+        {vertical.specialties.map((spec) => (
+          <a
+            href={`/${vSlug}/${spec.slug}/`}
+            class={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              activeSpecialtySlug === spec.slug
+                ? 'bg-[#111315] text-white shadow-2xs'
+                : 'bg-white text-slate-700 ring-1 ring-[#E5E4DE] hover:bg-slate-100'
+            }`}
+          >
+            {spec.shortLabel}
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
+
+  <!-- Unified Search, Location, Budget & View Controls -->
+  <div class="rounded-2xl border border-[#E5E4DE] bg-white p-4 shadow-xs">
+    <div class="grid gap-3 lg:grid-cols-12">
+      <div class={`relative ${showVerticalFilter ? 'lg:col-span-4' : 'lg:col-span-5'}`}>
+        <label for="dir-search" class="sr-only">Search agencies or cities</label>
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+          <Icon name="search" class="h-4 w-4" />
+        </span>
+        <input
+          id="dir-search"
+          type="search"
+          placeholder="Search agency, city (Pune, NYC), stack, EHR..."
+          class="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3.5 text-sm text-[#111315] placeholder:text-slate-400 focus:border-[#1E40AF] focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+          data-filter-search
+        />
+      </div>
+
+      {showVerticalFilter && (
+        <div class="lg:col-span-2">
+          <label for="dir-vertical" class="sr-only">Filter by vertical</label>
+          <select
+            id="dir-vertical"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
+            data-filter-vertical
+          >
+            <option value="">All Verticals</option>
+            <option value="healthcare">Healthcare &amp; EHR</option>
+            <option value="ai-agents">AI &amp; Voice Agents</option>
+            <option value="marketing">Growth &amp; Marketing</option>
+          </select>
+        </div>
+      )}
+
+      <div class={showVerticalFilter ? 'lg:col-span-2' : 'lg:col-span-3'}>
+        <label for="dir-country" class="sr-only">Filter by HQ country</label>
+        <select
+          id="dir-country"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
+          data-filter-country
+        >
+          <option value="">🌐 All Locations ({agencies.length})</option>
+          {countries.map(([countryName, cnt]) => (
+            <option value={countryName}>
+              {getLocationFlag(countryName)} {countryName} ({cnt})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <label for="dir-budget" class="sr-only">Filter by minimum budget</label>
+        <select
+          id="dir-budget"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-teal-600 focus:outline-none"
+          data-filter-budget
+        >
+          {budgets.map((b) => (
+            <option value={b === 'Any Budget' ? '' : b}>{b}</option>
+          ))}
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 lg:col-span-2">
+        <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="View mode">
+          <button
+            type="button"
+            data-view-btn="grid"
+            class="rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 shadow-2xs"
+          >
+            Cards
+          </button>
+          <button
+            type="button"
+            data-view-btn="table"
+            class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+          >
+            Table
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          data-filter-reset
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+      <span class="text-xs font-medium text-slate-500">Quick filters:</span>
+      {quickTokens.map((qt) => (
+        <button
+          type="button"
+          class="quick-token-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-teal-500 hover:text-teal-800"
+          data-token-btn={qt.token}
+          aria-pressed="false"
+        >
+          {qt.label}
+        </button>
+      ))}
+      <span class="ml-auto text-xs font-semibold text-slate-600" data-result-count>
+        Showing {agencies.length} of {agencies.length} agencies
+      </span>
+    </div>
+  </div>
+
+  <!-- Cards View (Default) -->
+  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-view-panel="grid" data-cards-grid>
+    {agencies.map((agency) => {
+      const cardVertical = vertical?.slug || agency.verticals[0] || 'healthcare';
+      return (
+        <AgencyCard
+          agency={agency}
+          verticalSlug={cardVertical}
+          contextSlug={contextSlug}
+          sourcePath={sourcePath}
+        />
+      );
+    })}
+  </div>
+
+  <!-- Table View (Toggled cleanly, filters in sync) -->
+  <div
+    class="mt-6 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+    data-view-panel="table"
+  >
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[780px] text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Agency</th>
+            <th class="px-4 py-3 font-semibold">HQ Location</th>
+            <th class="px-4 py-3 font-semibold">{vSlug === 'healthcare' ? 'BAA & Compliance' : vSlug === 'marketing' ? 'Public Reviews' : 'Posture'}</th>
+            <th class="px-4 py-3 font-semibold">Capabilities / Stack</th>
+            <th class="px-4 py-3 font-semibold">Min Budget</th>
+            <th class="px-4 py-3 font-semibold text-right">Links</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {agencies.map((agency) => {
+            const rowVertical = vertical?.slug || agency.verticals[0] || 'healthcare';
+            const snap = getAgencyVerticalSnapshot(agency, rowVertical);
+            const isFeat = agency.featuredIn.includes(contextSlug);
+            const searchHaystack = [
+              agency.name,
+              agency.tagline,
+              agency.summary,
+              agency.headquarters,
+              agency.city,
+              agency.country,
+              agency.region,
+              ...agency.specialties,
+              ...snap.filterTokens,
+            ]
+              .join(' ')
+              .toLowerCase();
+
+            return (
+              <tr
+                class="agency-table-row hover:bg-slate-50/70"
+                data-verticals={agency.verticals.join(',')}
+                data-country={agency.country}
+                data-region={agency.region}
+                data-budget={agency.minBudget}
+                data-tokens={snap.filterTokens.join('|').toLowerCase()}
+                data-search={searchHaystack}
+              >
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-3">
+                    <AgencyLogo agency={agency} size="sm" />
+                    <div>
+                      <a href={`/agencies/${agency.slug}/`} class="font-bold text-slate-900 hover:text-teal-700">
+                        {agency.name}
+                      </a>
+                      {isFeat && (
+                        <span class="ml-2 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-700">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-xs font-medium text-slate-700">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" class="text-sm leading-none">{getLocationFlag(agency.country || agency.headquarters, agency.region)}</span>
+                    <span>{agency.headquarters || agency.country || agency.region}</span>
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-slate-700">{snap.primaryBadge}</td>
+                <td class="px-4 py-3 text-slate-600">{snap.secondaryTags.join(', ') || '—'}</td>
+                <td class="px-4 py-3 font-medium text-slate-900">{agency.minBudget}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <a href={`/agencies/${agency.slug}/`} class="text-xs font-semibold text-teal-700 hover:underline">
+                    Specs
+                  </a>
+                  <span class="mx-1.5 text-slate-300">|</span>
+                  <a
+                    href={`/go/${agency.slug}?from=${encodeURIComponent(sourcePath)}`}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="text-xs font-medium text-slate-500 hover:text-slate-900"
+                  >
+                    Site &#8599;
+                  </a>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    class="mt-6 hidden rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"
+    data-empty-state
+  >
+    <p class="text-base font-semibold text-slate-900">No agencies match those exact filters.</p>
+    <p class="mt-1 text-sm text-slate-600">
+      Try clearing one filter—or share your requirements and we'll source 3 matches for you.
+    </p>
+    <div class="mt-4 flex justify-center gap-3">
+      <button
+        type="button"
+        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        data-filter-reset-inline
+      >
+        Clear Filters
+      </button>
+      <a
+        href={vertical ? `/match/?vertical=${vSlug}` : '/match/'}
+        class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+      >
+        Get Matched Manually
+      </a>
+    </div>
+  </div>
+
+  <!-- Concierge Match CTA -->
+  <div class="bg-dark-grid mt-10 rounded-2xl bg-[#111315] p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
+    <div>
+      <h3 class="text-lg font-bold text-white">Shortlist in 60 seconds</h3>
+      <p class="mt-1 text-sm text-slate-300">
+        Need help choosing? Share your budget, preferred country, and technical requirements to get matched with up to 3 specialists.
+      </p>
+    </div>
+    <a
+      href={vertical ? `/match/?vertical=${vSlug}` : '/match/'}
+      class="mt-4 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] sm:mt-0"
+    >
+      <Icon name="target" class="h-4 w-4" />
+      Request 3 Matches
+    </a>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector('[data-directory-root]');
+  if (root) {
+    const searchInput = root.querySelector('[data-filter-search]') as HTMLInputElement | null;
+    const verticalSelect = root.querySelector('[data-filter-vertical]') as HTMLSelectElement | null;
+    const countrySelect = root.querySelector('[data-filter-country]') as HTMLSelectElement | null;
+    const budgetSelect = root.querySelector('[data-filter-budget]') as HTMLSelectElement | null;
+    const resetBtns = root.querySelectorAll('[data-filter-reset], [data-filter-reset-inline]');
+    const tokenBtns = root.querySelectorAll<HTMLButtonElement>('[data-token-btn]');
+    const viewBtns = root.querySelectorAll<HTMLButtonElement>('[data-view-btn]');
+    const viewPanels = root.querySelectorAll<HTMLElement>('[data-view-panel]');
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('.agency-card'));
+    const tableRows = Array.from(root.querySelectorAll<HTMLElement>('.agency-table-row'));
+    const countEl = root.querySelector('[data-result-count]');
+    const emptyEl = root.querySelector('[data-empty-state]');
+
+    const activeTokens = new Set<string>();
+
+    const params = new URLSearchParams(window.location.search);
+    const initialQ = params.get('q') || params.get('loc');
+    const initialCountry = params.get('country');
+    const initialVertical = params.get('vertical');
+    if (searchInput && initialQ) searchInput.value = initialQ;
+    if (countrySelect && initialCountry) countrySelect.value = initialCountry;
+    if (verticalSelect && initialVertical) verticalSelect.value = initialVertical;
+
+    const matchesItem = (el: HTMLElement, q: string, verticalVal: string, country: string, budget: string) => {
+      const itemVerticals = (el.dataset.verticals || '').split(',');
+      const itemCountry = el.dataset.country || '';
+      const itemBudget = el.dataset.budget || '';
+      const itemTokens = el.dataset.tokens || '';
+      const itemSearch = el.dataset.search || '';
+
+      const matchSearch = !q || itemSearch.includes(q);
+      const matchVertical = !verticalVal || itemVerticals.includes(verticalVal);
+      const matchCountry = !country || itemCountry === country;
+      const matchBudget = !budget || itemBudget === budget;
+      const matchTokens =
+        activeTokens.size === 0 ||
+        Array.from(activeTokens).every((tok) => itemTokens.includes(tok));
+
+      return matchSearch && matchVertical && matchCountry && matchBudget && matchTokens;
+    };
+
+    const applyFilters = () => {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const verticalVal = verticalSelect?.value || '';
+      const country = countrySelect?.value || '';
+      const budget = budgetSelect?.value || '';
+
+      let visible = 0;
+
+      for (const card of cards) {
+        const show = matchesItem(card, q, verticalVal, country, budget);
+        card.classList.toggle('hidden', !show);
+        if (show) visible += 1;
+      }
+
+      for (const row of tableRows) {
+        const show = matchesItem(row, q, verticalVal, country, budget);
+        row.classList.toggle('hidden', !show);
+      }
+
+      if (countEl) {
+        countEl.textContent = `Showing ${visible} of ${cards.length} agencies`;
+      }
+      if (emptyEl) {
+        emptyEl.classList.toggle('hidden', visible > 0);
+      }
+    };
+
+    viewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.viewBtn;
+        viewBtns.forEach((b) => {
+          const active = b.dataset.viewBtn === mode;
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('text-slate-900', active);
+          b.classList.toggle('shadow-2xs', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        viewPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.dataset.viewPanel !== mode);
+        });
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+    verticalSelect?.addEventListener('change', applyFilters);
+    countrySelect?.addEventListener('change', applyFilters);
+    budgetSelect?.addEventListener('change', applyFilters);
+
+    tokenBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tok = btn.dataset.tokenBtn || '';
+        if (!tok) return;
+        if (activeTokens.has(tok)) {
+          activeTokens.delete(tok);
+          btn.setAttribute('aria-pressed', 'false');
+          btn.classList.remove('bg-[#1E40AF]', 'text-white', 'border-[#1E40AF]');
+          btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        } else {
+          activeTokens.add(tok);
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.add('bg-[#1E40AF]', 'text-white', 'border-[#1E40AF]');
+          btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        }
+        applyFilters();
+      });
+    });
+
+    resetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        if (verticalSelect) verticalSelect.value = '';
+        if (countrySelect) countrySelect.value = '';
+        if (budgetSelect) budgetSelect.value = '';
+        activeTokens.clear();
+        tokenBtns.forEach((tBtn) => {
+          tBtn.setAttribute('aria-pressed', 'false');
+          tBtn.classList.remove('bg-[#1E40AF]', 'text-white', 'border-[#1E40AF]');
+          tBtn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        });
+        applyFilters();
+      });
+    });
+
+    if (initialQ || initialCountry || initialVertical) {
+      applyFilters();
+    }
+  }
+</script>

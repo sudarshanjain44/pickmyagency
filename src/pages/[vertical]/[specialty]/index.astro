@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import DirectoryBrowser from '../../../components/DirectoryBrowser.astro';
+import { buildItemListJsonLd } from '../../../lib/directory';
+import {
+  getPublishedAgencies,
+  getVerticalBySlug,
+  sortHydratedAgenciesForContext,
+} from '../../../lib/queries';
+
+const verticalSlug = Astro.params.vertical || '';
+const specialtySlug = Astro.params.specialty || '';
+
+const vertical = getVerticalBySlug(verticalSlug);
+const specialty = vertical?.specialties.find((s) => s.slug === specialtySlug);
+
+if (!vertical || vertical.status !== 'active' || !specialty) {
+  return new Response('Specialty page not found.', { status: 404 });
+}
+
+const allAgencies = getPublishedAgencies();
+const filteredAgencies = sortHydratedAgenciesForContext(
+  allAgencies.filter(
+    (a) => a.verticals.includes(vertical.slug) && a.specialties.includes(specialty.slug)
+  ),
+  specialty.slug
+);
+
+const siteOrigin = Astro.site ? Astro.site.toString() : 'https://findmyagency.example';
+const canonicalPath = `/${vertical.slug}/${specialty.slug}/`;
+const pageUrl = new URL(canonicalPath, siteOrigin).toString();
+const itemListSchema = buildItemListJsonLd(specialty.title, pageUrl, filteredAgencies, siteOrigin);
+---
+
+<BaseLayout
+  title={`${specialty.title} (2026) | FindMyAgency`}
+  description={specialty.description}
+  canonicalPath={canonicalPath}
+  jsonLd={[itemListSchema]}
+>
+  <section class="bg-editorial-grid border-b border-[#E5E4DE] bg-[#F5F4F0]">
+    <div class="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-10">
+      <nav aria-label="Breadcrumb" class="text-xs font-medium text-slate-500">
+        <a href="/" class="hover:text-teal-700">Home</a>
+        <span class="mx-1.5">/</span>
+        <a href={`/${vertical.slug}/`} class="hover:text-teal-700">{vertical.shortName}</a>
+        <span class="mx-1.5">/</span>
+        <span class="text-slate-900">{specialty.shortLabel}</span>
+      </nav>
+
+      <div class="mt-4 max-w-3xl">
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          {specialty.title}
+        </h1>
+        <p class="mt-3 text-base leading-relaxed text-slate-600">{specialty.description}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">
+    <DirectoryBrowser
+      vertical={vertical}
+      agencies={filteredAgencies}
+      contextSlug={specialty.slug}
+      activeSpecialtySlug={specialty.slug}
+    />
+  </div>
+</BaseLayout>

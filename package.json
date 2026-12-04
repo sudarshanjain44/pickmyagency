@@ -1,0 +1,24 @@
+{
+  "name": "find-my-agency",
+  "version": "1.0.0",
+  "description": "Broad-brand, multi-vertical curated agency discovery directory built with Astro and Tailwind CSS.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/copy-runtime-assets.mjs",
+    "start": "node ./dist/server/entry.mjs",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "@astrojs/sitemap": "^3.7.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/sql.js": "^1.16.1",
+    "astro": "^7.4.1",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "sql.js": "^1.17.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

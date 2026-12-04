@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DirectoryBrowser from '../../components/DirectoryBrowser.astro';
+import Icon from '../../components/Icon.astro';
+import { buildItemListJsonLd } from '../../lib/directory';
+import { getPublishedAgencies, sortHydratedAgenciesForContext } from '../../lib/queries';
+
+const agencies = sortHydratedAgenciesForContext(getPublishedAgencies(), 'all');
+const siteOrigin = Astro.site ? Astro.site.toString() : 'https://findmyagency.example';
+const itemListSchema = buildItemListJsonLd(
+  'All Curated Specialist Agencies',
+  new URL('/agencies/', siteOrigin).toString(),
+  agencies,
+  siteOrigin
+);
+---
+
+<BaseLayout
+  title="Search All Specialist Agencies by Location, Stack & Budget | FindMyAgency"
+  description="Browse and filter all sourced Healthcare, EHR, AI, and Automation agencies by headquarters country, city, technical stack, and budget."
+  canonicalPath="/agencies/"
+  jsonLd={[itemListSchema]}
+>
+  <section class="bg-editorial-grid border-b border-[#E5E4DE] bg-[#F5F4F0]">
+    <div class="mx-auto max-w-[1400px] px-4 py-7 sm:px-6 lg:px-10">
+      <nav aria-label="Breadcrumb" class="text-xs font-medium text-slate-500">
+        <a href="/" class="hover:text-teal-700">Home</a>
+        <span class="mx-1.5">/</span>
+        <span class="text-slate-900">All Agencies</span>
+      </nav>
+
+      <div class="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Search All Specialist Agencies
+          </h1>
+          <p class="mt-1 text-sm text-slate-600">
+            {agencies.length} studios mapped by headquarters, stack, compliance, and budget.
+          </p>
+        </div>
+
+        <a
+          href="/match/"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#1E40AF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1D4ED8]"
+        >
+          <Icon name="target" class="h-4 w-4" />
+          Get Matched (Free)
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">
+    <DirectoryBrowser agencies={agencies} contextSlug="all" showVerticalFilter={true} />
+  </div>
+</BaseLayout>

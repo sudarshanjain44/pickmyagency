@@ -1,0 +1,45 @@
+import { defineMiddleware } from 'astro:middleware';
+import { getUserFromSessionToken, SESSION_COOKIE_NAME } from './lib/auth';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const token = context.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const user = getUserFromSessionToken(token);
+  context.locals.user = user;
+
+  const pathname = context.url.pathname;
+
+  if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
+    if (!user) {
+      if (pathname.startsWith('/api/')) {
+        return new Response(JSON.stringify({ error: 'Authentication required' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return context.redirect(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+    if (user.role !== 'admin') {
+      if (pathname.startsWith('/api/')) {
+        return new Response(JSON.stringify({ error: 'Admin access required' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return context.redirect('/dashboard');
+    }
+  }
+
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/dashboard')) {
+    if (!user) {
+      if (pathname.startsWith('/api/')) {
+        return new Response(JSON.stringify({ error: 'Authentication required' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return context.redirect(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }
+
+  return next();
+});

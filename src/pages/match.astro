@@ -1,0 +1,301 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAllVerticals } from '../lib/queries';
+
+const activeVerticals = getAllVerticals().filter((v) => v.status === 'active');
+---
+
+<BaseLayout
+  title="Get Matched with 3 Vetted Agencies | FindMyAgency"
+  description="Submit a 60-second project brief and get matched with up to 3 specialist Healthcare, EHR, or AI agencies suited to your budget and compliance needs."
+  canonicalPath="/match/"
+>
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <span class="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-600/20">
+      Free Concierge Shortlist
+    </span>
+    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+      Get matched with 3 vetted specialist agencies
+    </h1>
+    <p class="mt-2 text-base text-slate-600">
+      Skip generic sales calls. Share your vertical, technical constraints, and budget tier—your brief goes straight to our moderation &amp; matching desk.
+    </p>
+
+    <form
+      id="match-form"
+      class="mt-8 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+    >
+      <input type="hidden" id="preferred-agency" name="preferredAgencySlug" value="" />
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="match-vertical" class="block text-sm font-semibold text-slate-900">
+            1. Which vertical fits your project?
+          </label>
+          <select
+            id="match-vertical"
+            name="vertical"
+            required
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+          >
+            {activeVerticals.map((v) => (
+              <option value={v.slug}>{v.name}</option>
+            ))}
+            <option value="other">Other / Upcoming Wave 2 Vertical</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="match-budget" class="block text-sm font-semibold text-slate-900">
+            2. Target Project Budget
+          </label>
+          <select
+            id="match-budget"
+            name="budget"
+            required
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+          >
+            <option value="$10k-$25k">$10k – $25k</option>
+            <option value="$25k-$50k" selected>$25k – $50k</option>
+            <option value="$50k-$150k">$50k – $150k</option>
+            <option value="$150k+">$150k+</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="match-country" class="block text-sm font-semibold text-slate-900">
+          3. Preferred Agency HQ / Region
+        </label>
+        <select
+          id="match-country"
+          name="preferredCountry"
+          class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+        >
+          <option value="Any Location">🌐 Any Location (Best Technical Fit)</option>
+          <option value="United States">🇺🇸 United States (US-Onshore)</option>
+          <option value="India">🇮🇳 India (India / Hybrid)</option>
+          <option value="United Kingdom / Europe">🇬🇧 United Kingdom / Europe</option>
+          <option value="UAE / Global">🇦🇪 UAE / Global</option>
+        </select>
+      </div>
+
+      <div id="fields-healthcare" class="space-y-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80">
+        <p class="text-xs font-bold uppercase tracking-wider text-teal-800">
+          Healthcare &amp; Compliance Specs
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="hc-ehr" class="block text-xs font-semibold text-slate-700">
+              Target EHR / Standards
+            </label>
+            <input
+              id="hc-ehr"
+              name="ehr"
+              type="text"
+              placeholder="e.g. Epic, athenahealth, FHIR R4, or None"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="hc-baa" class="block text-xs font-semibold text-slate-700">
+              Is a signed BAA required?
+            </label>
+            <select
+              id="hc-baa"
+              name="baa"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="Yes">Yes — must sign BAA</option>
+              <option value="Preferred">Preferred / TBD</option>
+              <option value="No">No PHI involved</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="fields-ai" class="hidden space-y-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80">
+        <p class="text-xs font-bold uppercase tracking-wider text-teal-800">
+          AI &amp; Voice Agent Specs
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="ai-type" class="block text-xs font-semibold text-slate-700">
+              Primary Use Case
+            </label>
+            <input
+              id="ai-type"
+              name="aiUseCase"
+              type="text"
+              placeholder="e.g. Inbound Voice AI, n8n ops, Clay outbound"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="ai-compliance" class="block text-xs font-semibold text-slate-700">
+              Compliance Requirement
+            </label>
+            <select
+              id="ai-compliance"
+              name="aiCompliance"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="Standard">Standard Commercial B2B</option>
+              <option value="HIPAA">HIPAA-Ready Required</option>
+              <option value="SOC2">SOC 2 / Enterprise Security</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="fields-marketing" class="hidden space-y-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80">
+        <p class="text-xs font-bold uppercase tracking-wider text-teal-800">
+          Growth &amp; Marketing Specs
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="mkt-channels" class="block text-xs font-semibold text-slate-700">
+              Priority Channels
+            </label>
+            <input
+              id="mkt-channels"
+              name="marketingChannels"
+              type="text"
+              placeholder="e.g. Technical SEO, Google Ads, Social Media, MarTech"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="mkt-review" class="block text-xs font-semibold text-slate-700">
+              Minimum Review Benchmark
+            </label>
+            <select
+              id="mkt-review"
+              name="marketingReviewBenchmark"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="4.5+">4.5+ Verified Public Reviews</option>
+              <option value="4.8+">4.8+ Top Rated Only (Clutch / GoodFirms)</option>
+              <option value="Any">Any Verified Profile</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="match-name" class="block text-sm font-semibold text-slate-900">Your Name</label>
+          <input
+            id="match-name"
+            name="name"
+            type="text"
+            required
+            placeholder="Alex Rivera"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label for="match-email" class="block text-sm font-semibold text-slate-900">Work Email</label>
+          <input
+            id="match-email"
+            name="email"
+            type="email"
+            required
+            placeholder="alex@company.com"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="match-brief" class="block text-sm font-semibold text-slate-900">
+          Project Summary &amp; Timeline
+        </label>
+        <textarea
+          id="match-brief"
+          name="brief"
+          rows="4"
+          required
+          placeholder="Briefly describe what you're building, target launch date, and any region requirements (e.g., US-only engineering)."
+          class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+        ></textarea>
+      </div>
+
+      <p id="match-error" class="hidden text-sm font-medium text-rose-600"></p>
+
+      <button
+        type="submit"
+        id="match-submit-btn"
+        class="w-full rounded-lg bg-teal-700 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 transition-colors"
+      >
+        Request 3 Curated Agency Matches
+      </button>
+    </form>
+
+    <div
+      id="match-success"
+      class="mt-6 hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950"
+    >
+      <h2 class="text-lg font-bold">Brief Saved &amp; Queued</h2>
+      <p class="mt-1 text-sm">
+        Your match request (<span id="match-id-label" class="font-semibold"></span>) is now stored in our matching desk. Qualified briefs are routed to up to 3 specialist agencies.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const verticalSelect = document.getElementById('match-vertical') as HTMLSelectElement | null;
+    const preferredInput = document.getElementById('preferred-agency') as HTMLInputElement | null;
+    const hcFields = document.getElementById('fields-healthcare');
+    const aiFields = document.getElementById('fields-ai');
+    const mktFields = document.getElementById('fields-marketing');
+    const form = document.getElementById('match-form') as HTMLFormElement | null;
+    const errorEl = document.getElementById('match-error');
+    const successBox = document.getElementById('match-success');
+    const idLabel = document.getElementById('match-id-label');
+
+    const toggleVerticalFields = () => {
+      const val = verticalSelect?.value;
+      hcFields?.classList.toggle('hidden', val !== 'healthcare');
+      aiFields?.classList.toggle('hidden', val !== 'ai-agents');
+      mktFields?.classList.toggle('hidden', val !== 'marketing');
+    };
+
+    const preselected = params.get('vertical');
+    if (verticalSelect && preselected) {
+      verticalSelect.value = preselected;
+    }
+    const preferred = params.get('preferred');
+    if (preferredInput && preferred) {
+      preferredInput.value = preferred;
+    }
+    toggleVerticalFields();
+    verticalSelect?.addEventListener('change', toggleVerticalFields);
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl?.classList.add('hidden');
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
+      const res = await fetch('/api/match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (errorEl) {
+          errorEl.textContent = data.error || 'Could not submit brief.';
+          errorEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (idLabel) idLabel.textContent = `#${data.matchId}`;
+      form.classList.add('hidden');
+      successBox?.classList.remove('hidden');
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,74 @@
+{
+  "slug": "marketing",
+  "name": "Digital & Growth Marketing Agencies",
+  "shortName": "Growth & Marketing",
+  "wave": "wave-1",
+  "status": "active",
+  "headline": "Review-Verified Digital & Growth Marketing Agencies",
+  "description": "Compare SEO, performance advertising, social media, and MarTech agencies vetted by verified public client reviews across Clutch, GoodFirms, and Google.",
+  "seoTitle": "Top-Reviewed Digital & Growth Marketing Agencies (2026) | FindMyAgency",
+  "seoDescription": "Browse review-verified digital marketing, SEO, Google/Meta Ads, and MarTech agencies—starting with top-rated Pune studios backed by Clutch, GoodFirms, and Google reviews.",
+  "typicalBudgetRange": "$1k – $50k+",
+  "differentiatorNote": "Every indexed marketing agency is vetted against verified public client reviews (Clutch, GoodFirms, Google), active domain telemetry, and real headquarters.",
+  "specialties": [
+    {
+      "slug": "seo-and-organic-growth",
+      "title": "SEO, Technical SEO & AI Search (GEO) Agencies",
+      "shortLabel": "SEO & Organic",
+      "description": "Agencies specializing in technical SEO audits, local search optimization, authority growth, and AI search / GEO visibility.",
+      "targetKeywords": ["seo agency pune", "technical seo company", "local seo agency"]
+    },
+    {
+      "slug": "performance-marketing-ppc",
+      "title": "Performance Marketing, Google Ads & Meta Ads Agencies",
+      "shortLabel": "Performance & PPC",
+      "description": "ROI-focused paid acquisition teams managing Google Ads, Meta Ads, conversion rate optimization (CRO), and marketplace scaling.",
+      "targetKeywords": ["performance marketing agency", "ppc agency pune", "google ads agency"]
+    },
+    {
+      "slug": "social-and-brand-marketing",
+      "title": "Social Media & Creative Brand Strategy Agencies",
+      "shortLabel": "Social & Brand",
+      "description": "Creative digital studios running brand positioning, multi-channel social campaigns, and visual storytelling.",
+      "targetKeywords": ["social media marketing agency pune", "branding agency", "creative digital agency"]
+    },
+    {
+      "slug": "content-and-link-building",
+      "title": "Content Marketing & Authority Link Building Agencies",
+      "shortLabel": "Content & Links",
+      "description": "Editorial B2B and D2C growth teams driving organic pipeline through long-form content, PR, and white-hat link acquisition.",
+      "targetKeywords": ["content marketing agency", "link building agency india", "b2b content agency"]
+    },
+    {
+      "slug": "martech-and-crm-growth",
+      "title": "MarTech, ABM & CRM Growth Engineering Agencies",
+      "shortLabel": "MarTech & CRM",
+      "description": "Data-driven marketing technologists integrating analytics, attribution pipelines, ABM funnels, and CRM automation.",
+      "targetKeywords": ["martech agency", "abm marketing agency", "crm growth agency"]
+    },
+    {
+      "slug": "marketing-agencies-pune",
+      "title": "Top-Reviewed Marketing Agencies in Pune, India",
+      "shortLabel": "Pune Agencies",
+      "description": "Curated index of Pune-headquartered SEO, performance marketing, and full-service digital agencies backed by public Clutch, GoodFirms, and Google reviews.",
+      "targetKeywords": ["digital marketing agency in pune", "best marketing agencies pune", "seo company pune"]
+    },
+    {
+      "slug": "marketing-agencies-bengaluru",
+      "title": "Top-Reviewed Marketing Agencies in Bengaluru, India",
+      "shortLabel": "Bengaluru Agencies",
+      "description": "Curated index of Bengaluru (Bangalore) B2B growth, SEO, performance ads, and creative marketing agencies backed by public Clutch, GoodFirms, and regional reviews.",
+      "targetKeywords": ["digital marketing agency in bangalore", "marketing agencies bengaluru", "seo agency bangalore"]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "How do you vet marketing agencies without pay-to-play rankings?",
+      "answer": "We prioritize verifiable third-party public review profiles across Clutch, GoodFirms, Google Business, and regional directories alongside active domain checks and transparent HQ mapping."
+    },
+    {
+      "question": "What do top-reviewed Pune marketing agencies typically charge?",
+      "answer": "Focused local SEO and SME retainers often start around $1,000+ per project or $25–$49/hr on Clutch, while full-funnel enterprise MarTech and multi-channel performance programs run $5,000+."
+    }
+  ]
+}

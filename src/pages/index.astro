@@ -1,0 +1,795 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import AgencyCard from "../components/AgencyCard.astro";
+import Icon from "../components/Icon.astro";
+import { getLocationFlag } from "../lib/location";
+import {
+  getAllVerticals,
+  getPublishedAgencies,
+  type HydratedAgency,
+} from "../lib/queries";
+
+const allVerticals = getAllVerticals();
+const allAgencies = getPublishedAgencies();
+const allGuides = await getCollection("guides");
+
+const activeVerticals = allVerticals.filter((v) => v.status === "active");
+const upcomingVerticals = allVerticals.filter(
+  (v) => v.status === "coming-soon",
+);
+
+const richnessScore = (a: HydratedAgency) =>
+  (a.featuredIn.length > 0 ? 100 : 0) +
+  (a.verified ? 20 : 0) +
+  (a.healthcare
+    ? a.healthcare.ehrs.length +
+      a.healthcare.standards.length +
+      a.healthcare.compliance.length
+    : 0) +
+  (a.aiAgents ? a.aiAgents.stack.length + a.aiAgents.agentTypes.length : 0) +
+  (a.marketing
+    ? a.marketing.channels.length + a.marketing.publicReviews.length * 2
+    : 0);
+
+const showcaseAgencies = [...allAgencies]
+  .sort((a, b) => richnessScore(b) - richnessScore(a))
+  .slice(0, 6);
+
+const countryMap = new Map<string, number>();
+const cityMap = new Map<string, { count: number; country: string }>();
+for (const ag of allAgencies) {
+  if (ag.country)
+    countryMap.set(ag.country, (countryMap.get(ag.country) || 0) + 1);
+  if (ag.city) {
+    const shortCity = ag.city.split(",")[0].trim();
+    if (shortCity) {
+      const prev = cityMap.get(shortCity);
+      cityMap.set(shortCity, {
+        count: (prev?.count || 0) + 1,
+        country: prev?.country || ag.country,
+      });
+    }
+  }
+}
+const topCountries = Array.from(countryMap.entries()).sort(
+  (a, b) => b[1] - a[1],
+);
+const topCities = Array.from(cityMap.entries())
+  .sort((a, b) => b[1].count - a[1].count)
+  .slice(0, 8);
+
+const countToolMatches = (verticalSlug: string, keyword: string) => {
+  const lower = keyword.toLowerCase();
+  return allAgencies.filter((a) => {
+    if (!a.verticals.includes(verticalSlug)) return false;
+    const blob = JSON.stringify(a).toLowerCase();
+    return blob.includes(lower);
+  }).length;
+};
+
+const toolsEcosystem = [
+  {
+    name: "Epic EHR",
+    q: "Epic",
+    vertical: "healthcare",
+    icon: "database",
+    color: "text-rose-600",
+  },
+  {
+    name: "athenahealth",
+    q: "athenahealth",
+    vertical: "healthcare",
+    icon: "stethoscope",
+    color: "text-teal-600",
+  },
+  {
+    name: "FHIR R4",
+    q: "FHIR",
+    vertical: "healthcare",
+    icon: "layers",
+    color: "text-sky-600",
+  },
+  {
+    name: "HL7",
+    q: "HL7",
+    vertical: "healthcare",
+    icon: "code",
+    color: "text-emerald-600",
+  },
+  {
+    name: "HIPAA & BAA",
+    q: "HIPAA",
+    vertical: "healthcare",
+    icon: "shield-check",
+    color: "text-teal-700",
+  },
+  {
+    name: "ABDM / ABHA",
+    q: "ABDM",
+    vertical: "healthcare",
+    icon: "activity",
+    color: "text-amber-600",
+  },
+  {
+    name: "Vapi",
+    q: "Vapi",
+    vertical: "ai-agents",
+    icon: "mic",
+    color: "text-indigo-600",
+  },
+  {
+    name: "Retell AI",
+    q: "Retell",
+    vertical: "ai-agents",
+    icon: "phone-call",
+    color: "text-violet-600",
+  },
+  {
+    name: "WhatsApp API",
+    q: "WhatsApp",
+    vertical: "ai-agents",
+    icon: "whatsapp",
+    color: "text-emerald-600",
+  },
+  {
+    name: "n8n",
+    q: "n8n",
+    vertical: "ai-agents",
+    icon: "workflow",
+    color: "text-orange-600",
+  },
+  {
+    name: "Clay",
+    q: "Clay",
+    vertical: "ai-agents",
+    icon: "target",
+    color: "text-blue-600",
+  },
+  {
+    name: "Zoho / Tally",
+    q: "Zoho",
+    vertical: "ai-agents",
+    icon: "bot",
+    color: "text-purple-600",
+  },
+  {
+    name: "Technical SEO",
+    q: "SEO",
+    vertical: "marketing",
+    icon: "search",
+    color: "text-emerald-600",
+  },
+  {
+    name: "Google & Meta Ads",
+    q: "Performance",
+    vertical: "marketing",
+    icon: "megaphone",
+    color: "text-blue-600",
+  },
+  {
+    name: "Social & Brand",
+    q: "Social",
+    vertical: "marketing",
+    icon: "share",
+    color: "text-amber-600",
+  },
+  {
+    name: "MarTech & CRM",
+    q: "MarTech",
+    vertical: "marketing",
+    icon: "chart",
+    color: "text-indigo-600",
+  },
+] as const;
+
+const specialtyIconMap: Record<string, any> = {
+  "hipaa-compliant-app-development": "shield-check",
+  "epic-ehr-integration-agencies": "database",
+  "athenahealth-integration-partners": "stethoscope",
+  "hl7-fhir-development-agencies": "layers",
+  "telehealth-app-development-agencies": "globe",
+  "abdm-integration-agencies-india": "building",
+  "hipaa-voice-ai-agencies": "mic",
+  "voice-ai-development-agencies": "mic",
+  "workflow-automation-agencies": "workflow",
+  "gtm-outbound-ai-agencies": "target",
+  "voice-ai-agencies-india": "mic",
+  "whatsapp-automation-agencies-india": "whatsapp",
+  "seo-and-organic-growth": "search",
+  "performance-marketing-ppc": "megaphone",
+  "social-and-brand-marketing": "share",
+  "content-and-link-building": "book",
+  "martech-and-crm-growth": "chart",
+  "marketing-agencies-pune": "map-pin",
+  "marketing-agencies-bengaluru": "map-pin",
+};
+
+const hubBannerMap: Record<string, string> = {
+  healthcare: "/images/hub-healthcare.jpg",
+  "ai-agents": "/images/hub-ai-agents.jpg",
+  marketing: "/images/hub-marketing.svg",
+};
+---
+
+<BaseLayout
+  title="FindMyAgency — Hire a Professional Agency for Your Business"
+  description="Hire vetted engineering, AI, and marketing agencies backed by public reviews, compliance proof, and confirmed headquarters—zero pay-to-play rankings."
+  canonicalPath="/"
+>
+  <!-- Architectural Split Hero -->
+  <section class="bg-editorial-grid relative overflow-hidden border-b border-[#E5E4DE] bg-[#F5F4F0]">
+    <div class="mx-auto grid max-w-[1400px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-10 lg:py-20">
+      <div class="min-w-0 lg:col-span-7 hero-reveal">
+        <div class="inline-flex items-center gap-2 rounded-full border border-[#E5E4DE] bg-white px-3 py-1 text-xs font-semibold text-[#111315] shadow-2xs">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span class="font-mono text-[#1E40AF]">
+            {allAgencies.length} Audited Agencies
+          </span>
+          <span class="text-slate-300">&bull;</span>
+          <span>{topCountries.length} Countries</span>
+        </div>
+
+        <h1 class="mt-5 text-3xl font-extrabold tracking-[-0.03em] text-[#111315] sm:text-5xl sm:leading-[1.08]">
+          Hire a <span class="hero-fluid-highlight">professional agency</span>{" "}
+          for your business.
+        </h1>
+
+        <p class="mt-3.5 max-w-xl text-base leading-relaxed text-slate-600">
+          Shortlist specialists by verified public reviews, confirmed
+          headquarters, and compliance proof—never pay-to-play ad placements.
+        </p>
+
+        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-slate-700">
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="check" class="h-3.5 w-3.5 text-emerald-600" />
+            Verified public reviews
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="check" class="h-3.5 w-3.5 text-emerald-600" />
+            Confirmed HQ &amp; city
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="check" class="h-3.5 w-3.5 text-emerald-600" />
+            Zero pay-to-play rankings
+          </span>
+        </div>
+
+        <!-- Direct Hero Search Bar -->
+        <form
+          action="/agencies/"
+          method="get"
+          class="mt-6 flex flex-col gap-2 rounded-2xl border border-[#E5E4DE] bg-white p-2 shadow-sm sm:flex-row sm:items-center"
+        >
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+              <Icon name="search" class="h-4 w-4" />
+            </span>
+            <input
+              type="search"
+              name="q"
+              placeholder="Search Epic, ABDM, Vapi, Pune, NYC..."
+              class="w-full rounded-xl py-2.5 pl-9 pr-3 text-sm text-[#111315] placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1E40AF] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+          >
+            Search
+            <Icon name="arrow-right" class="h-4 w-4" />
+          </button>
+        </form>
+
+        <!-- Quick Jump Chips -->
+        <div class="mt-3.5 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-medium text-slate-500">Popular:</span>
+          <a
+            href="/agencies/?country=United+States"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            🇺🇸 United States
+          </a>
+          <a
+            href="/agencies/?country=India"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            🇮🇳 India
+          </a>
+          <a
+            href="/healthcare/epic-ehr-integration-agencies/"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            Epic EHR
+          </a>
+          <a
+            href="/healthcare/abdm-integration-agencies-india/"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            🇮🇳 ABDM Sandbox
+          </a>
+          <a
+            href="/ai-agents/voice-ai-development-agencies/"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            Voice AI
+          </a>
+          <a
+            href="/marketing/marketing-agencies-pune/"
+            class="rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E40AF] hover:text-[#1E40AF]"
+          >
+            🇮🇳 Pune Marketing
+          </a>
+        </div>
+      </div>
+
+      <!-- Visual Precision Showcase Panel -->
+      <div class="min-w-0 lg:col-span-5 hero-reveal-delay">
+        <div class="rounded-2xl border border-[#E5E4DE] bg-white p-3.5 shadow-xl shadow-black/5">
+          <div class="relative overflow-hidden rounded-xl border border-slate-100 bg-[#F5F4F0]">
+            <img
+              src="/images/hero-discovery.jpg"
+              alt="FindMyAgency curated technical agency discovery illustration"
+              class="aspect-video w-full object-cover"
+            />
+          </div>
+
+          <div class="mt-3.5 grid grid-cols-3 gap-2.5">
+            <div class="rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/60 p-3">
+              <p class="font-mono text-lg font-bold text-[#111315]">
+                {allAgencies.length}
+              </p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-600">
+                Indexed Studios
+              </p>
+            </div>
+            <div class="rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/60 p-3">
+              <p class="font-mono text-lg font-bold text-[#1E40AF]">
+                {topCountries.length}
+              </p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-600">
+                HQ Countries
+              </p>
+            </div>
+            <div class="rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/60 p-3">
+              <p class="font-mono text-lg font-bold text-emerald-700">$0</p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-600">
+                Buyer Paywall
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Compact Visual Proof Strip -->
+  <section class="border-b border-[#E5E4DE] bg-white">
+    <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10">
+      <div class="flex items-center gap-2 text-xs font-semibold text-[#111315]">
+        <Icon name="shield-check" class="h-4 w-4 text-emerald-600" />
+        <span>Unbiased Rankings</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-semibold text-[#111315]">
+        <Icon name="code" class="h-4 w-4 text-[#1E40AF]" />
+        <span>Live Stack Signals</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-semibold text-[#111315]">
+        <Icon name="map-pin" class="h-4 w-4 text-[#1E40AF]" />
+        <span>Verified HQs</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-semibold text-[#111315]">
+        <Icon name="target" class="h-4 w-4 text-emerald-600" />
+        <span>Free 60s Match</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Hire by Service -->
+  <section class="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-10">
+    <div class="flex items-end justify-between gap-2">
+      <div>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+          <Icon name="layers" class="h-3.5 w-3.5" />
+          Services
+        </span>
+        <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-[#111315]">
+          Hire by Service
+        </h2>
+      </div>
+      <a
+        href="/agencies/"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+      >
+        All services
+        <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </a>
+    </div>
+
+    <div class="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {activeVerticals.map((vertical) => {
+        const count = allAgencies.filter((a) =>
+          a.verticals.includes(vertical.slug),
+        ).length;
+        const bannerSrc =
+          hubBannerMap[vertical.slug] || "/images/hero-discovery.jpg";
+        const shortPitch =
+          vertical.slug === "healthcare"
+            ? "BAA-ready studios, Epic/athenahealth EHR & ABDM India."
+            : vertical.slug === "marketing"
+              ? "Review-verified SEO, PPC & growth teams in Pune and Bengaluru."
+              : "Voice AI agents, n8n workflows & WhatsApp automation.";
+        return (
+          <div class="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E4DE] bg-white shadow-xs">
+            <a
+              href={`/${vertical.slug}/`}
+              class="relative block h-44 w-full overflow-hidden bg-slate-100"
+            >
+              <img
+                src={bannerSrc}
+                alt={vertical.name}
+                class="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#111315]/80 via-[#111315]/20 to-transparent" />
+              <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur-xs">
+                  <Icon name="check" class="h-3 w-3" />
+                  {count} Agencies
+                </span>
+                <span class="rounded-full bg-[#111315]/80 px-2.5 py-0.5 font-mono text-[11px] font-medium backdrop-blur-xs">
+                  {vertical.typicalBudgetRange}
+                </span>
+              </div>
+            </a>
+
+            <div class="flex flex-1 flex-col justify-between p-6">
+              <div>
+                <h3 class="text-xl font-bold text-[#111315]">
+                  <a href={`/${vertical.slug}/`} class="hover:text-[#1E40AF]">
+                    {vertical.name}
+                  </a>
+                </h3>
+                <p class="mt-1 text-xs text-slate-600">{shortPitch}</p>
+
+                <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {vertical.specialties.map((s) => (
+                    <a
+                      href={`/${vertical.slug}/${s.slug}/`}
+                      class="flex items-center gap-2 rounded-lg border border-[#E5E4DE] bg-[#F5F4F0]/50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#1E40AF] hover:bg-blue-50/60 hover:text-[#1E40AF]"
+                    >
+                      <Icon
+                        name={specialtyIconMap[s.slug] || "layers"}
+                        class="h-3.5 w-3.5 shrink-0 text-[#1E40AF]"
+                      />
+                      <span class="truncate">{s.shortLabel}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                <a
+                  href={`/${vertical.slug}/`}
+                  class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+                >
+                  Open {vertical.shortName}
+                  <Icon name="arrow-right" class="h-4 w-4" />
+                </a>
+                <a
+                  href={`/match/?vertical=${vertical.slug}`}
+                  class="text-xs font-semibold text-slate-600 hover:text-[#111315]"
+                >
+                  Get matched &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 3. Browse by Location -->
+  <section class="mx-auto max-w-[1400px] px-4 pb-10 sm:px-6 lg:px-10">
+    <div class="rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-2xs">
+      <div class="flex items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+            <Icon name="map-pin" class="h-3.5 w-3.5" />
+            Global HQs
+          </span>
+          <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-[#111315]">
+            Browse by Location
+          </h2>
+        </div>
+        <a
+          href="/agencies/"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+        >
+          All locations
+          <Icon name="arrow-right" class="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        {topCountries.map(([country, cnt]) => (
+          <a
+            href={`/agencies/?country=${encodeURIComponent(country)}`}
+            class="flex items-center justify-between rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/60 px-3 py-2.5 text-xs font-semibold text-[#111315] transition-colors hover:border-[#1E40AF] hover:bg-blue-50/70 hover:text-[#1E40AF]"
+          >
+            <span class="flex items-center gap-1.5 truncate">
+              <span aria-hidden="true">{getLocationFlag(country)}</span>
+              <span class="truncate">{country}</span>
+            </span>
+            <span class="ml-1.5 rounded-md bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#1E40AF] ring-1 ring-[#E5E4DE]">
+              {cnt}
+            </span>
+          </a>
+        ))}
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+        <span class="text-xs font-medium text-slate-500">Cities:</span>
+        {topCities.map(([city, meta]) => (
+          <a
+            href={`/agencies/?loc=${encodeURIComponent(city)}`}
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#E5E4DE] bg-[#F5F4F0]/50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-[#1E40AF] hover:bg-blue-50 hover:text-[#1E40AF]"
+          >
+            <span aria-hidden="true">{getLocationFlag(meta.country)}</span>
+            <span>{city}</span>
+            <span class="font-mono text-[10px] text-slate-500">
+              ({meta.count})
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Browse by Compliance & Stack -->
+  <section class="mx-auto max-w-[1400px] px-4 pb-10 sm:px-6 lg:px-10">
+    <div class="flex items-end justify-between gap-2">
+      <div>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+          <Icon name="shield-check" class="h-3.5 w-3.5" />
+          Compliance &amp; Stack
+        </span>
+        <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-[#111315]">
+          Browse by Compliance &amp; Stack
+        </h2>
+      </div>
+      <a
+        href="/agencies/"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+      >
+        Full directory
+        <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </a>
+    </div>
+
+    <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {toolsEcosystem.map((tool) => {
+        const count = countToolMatches(tool.vertical, tool.q);
+        return (
+          <a
+            href={`/${tool.vertical}/?q=${encodeURIComponent(tool.q)}`}
+            class="group flex flex-col justify-between rounded-xl border border-[#E5E4DE] bg-white p-3.5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#1E40AF] hover:shadow-sm"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class={`inline-flex items-center justify-center ${tool.color}`}
+              >
+                <Icon name={tool.icon} class="h-5 w-5" />
+              </span>
+              <span class="rounded-md bg-[#F5F4F0] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 group-hover:bg-blue-50 group-hover:text-[#1E40AF]">
+                {count}
+              </span>
+            </div>
+            <div class="mt-3">
+              <p class="text-sm font-bold text-[#111315] group-hover:text-[#1E40AF]">
+                {tool.name}
+              </p>
+              <p class="text-[11px] text-slate-500 capitalize">
+                {tool.vertical.replace("-", " ")}
+              </p>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 5. Featured Agencies -->
+  <section class="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 lg:px-10">
+    <div class="flex items-end justify-between gap-2">
+      <div>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+          <Icon name="building" class="h-3.5 w-3.5" />
+          Curated Selection
+        </span>
+        <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-[#111315]">
+          Featured Agencies
+        </h2>
+      </div>
+      <a
+        href="/agencies/"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+      >
+        View all {allAgencies.length}
+        <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </a>
+    </div>
+
+    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {showcaseAgencies.map((agency) => (
+        <AgencyCard
+          agency={agency}
+          verticalSlug={agency.verticals[0] || "healthcare"}
+          contextSlug={agency.verticals[0] || "healthcare"}
+          sourcePath="/"
+        />
+      ))}
+    </div>
+  </section>
+
+  <!-- High-Contrast Dark Editorial Concierge Banner -->
+  <section class="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-10">
+    <div class="bg-dark-grid relative overflow-hidden rounded-3xl bg-[#111315] px-6 py-9 text-white shadow-xl sm:px-10">
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div class="max-w-xl">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 px-3 py-1 font-mono text-[11px] font-semibold text-blue-300 ring-1 ring-blue-500/30">
+            <Icon name="target" class="h-3.5 w-3.5" />
+            60-Second Shortlist
+          </span>
+          <h2 class="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Need 3 vetted matches fast?
+          </h2>
+          <p class="mt-1.5 text-sm text-slate-300">
+            Share your stack, budget, and timezone. Skip the sales calls.
+          </p>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-3">
+          <a
+            href="/match/"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
+          >
+            Get Matched
+            <Icon name="arrow-right" class="h-4 w-4" />
+          </a>
+          <a
+            href="/submit/"
+            class="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-white/5 px-4 py-3 text-xs font-semibold text-slate-200 hover:border-slate-500 hover:text-white"
+          >
+            Claim Agency Profile
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wave 2 Upcoming Hubs -->
+  {upcomingVerticals.length > 0 && (
+    <section class="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">
+      <div class="rounded-2xl border border-dashed border-[#D6D4CC] bg-white/80 p-6">
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <Icon name="sparkles" class="h-3.5 w-3.5" />
+              Coming Next
+            </span>
+            <h3 class="mt-1 text-lg font-bold text-[#111315]">
+              Wave 2 Verticals
+            </h3>
+          </div>
+          <a
+            href="/submit/"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#E5E4DE] bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-[#F5F4F0]"
+          >
+            <Icon name="building" class="h-3.5 w-3.5 text-slate-600" />
+            Pre-Register Agency
+          </a>
+        </div>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          {upcomingVerticals.map((v) => (
+            <div class="flex items-start gap-3 rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/50 p-4">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 ring-1 ring-[#E5E4DE]">
+                <Icon
+                  name={v.slug === "ecommerce-integrations" ? "cart" : "chart"}
+                  class="h-4 w-4"
+                />
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-sm font-bold text-[#111315]">{v.name}</h4>
+                  <span class="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 ring-1 ring-[#E5E4DE]">
+                    SOON
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-slate-600">
+                  {v.slug === "ecommerce-integrations"
+                    ? "Shopify Plus + NetSuite, SAP & ERP migrations."
+                    : "HubSpot/Salesforce RevOps & Clay GTM pipelines."}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Buyer Vetting & Cost Guides -->
+  <section class="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-10">
+    <div class="flex items-end justify-between">
+      <div>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+          <Icon name="book" class="h-3.5 w-3.5" />
+          Playbooks
+        </span>
+        <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-[#111315]">
+          Vetting Guides
+        </h2>
+      </div>
+      <a
+        href="/guides/"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8]"
+      >
+        All guides
+        <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </a>
+    </div>
+
+    <div class="mt-5 grid gap-5 md:grid-cols-2">
+      {allGuides.map((guide) => (
+        <a
+          href={`/guides/${guide.data.slug}/`}
+          class="group flex items-start gap-4 rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1E40AF] hover:shadow-md"
+        >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E40AF] ring-1 ring-blue-200/80">
+            <Icon name="book" class="h-5 w-5" />
+          </div>
+          <div>
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1E40AF]">
+              {guide.data.readTime}
+            </span>
+            <h3 class="mt-1 text-base font-bold text-[#111315] group-hover:text-[#1E40AF]">
+              {guide.data.title}
+            </h3>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Collapsible SEO Overview -->
+  <section class="mx-auto max-w-[1400px] px-4 pb-6 sm:px-6 lg:px-10">
+    <div class="rounded-2xl border border-[#E5E4DE] bg-white px-5 py-4">
+      <details class="group">
+        <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-[#111315] hover:text-[#1E40AF]">
+          <span>How we index &amp; verify studios</span>
+          <span class="font-mono text-[11px] text-slate-500 group-open:hidden">
+            + Methodology
+          </span>
+          <span class="hidden font-mono text-[11px] text-slate-500 group-open:inline">
+            − Hide
+          </span>
+        </summary>
+        <ul class="mt-3 grid gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600 sm:grid-cols-3">
+          <li>
+            <strong>1. Signal-first:</strong> Crawls public docs for HIPAA, BAA,
+            Epic, FHIR, ABDM, Vapi, and n8n.
+          </li>
+          <li>
+            <strong>2. HQ-verified:</strong> Maps real headquarters across US,
+            India, UK, EU, and UAE.
+          </li>
+          <li>
+            <strong>3. Zero pay-to-play:</strong> Free standard claims; capped,
+            labeled sponsorships only.
+          </li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</BaseLayout>
