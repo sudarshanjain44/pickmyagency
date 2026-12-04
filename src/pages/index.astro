@@ -11,8 +11,8 @@ import {
   type HydratedAgency,
 } from "../lib/queries";
 
-const allVerticals = getAllVerticals();
-const allAgencies = getPublishedAgencies();
+const allVerticals = await getAllVerticals();
+const allAgencies = await getPublishedAgencies();
 const allGuides = await getCollection("guides");
 
 const activeVerticals = allVerticals.filter((v) => v.status === "active");
@@ -212,7 +212,7 @@ const hubBannerMap: Record<string, string> = {
   marketing: "/images/hub-marketing.svg",
 };
 
-const siteOrigin = Astro.site ? Astro.site.toString() : "https://pickmyagency.com";
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://pickmyagency.com";
 const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(siteOrigin)];
 ---
 
