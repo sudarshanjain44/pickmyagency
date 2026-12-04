@@ -70,13 +70,7 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
           createdAt: a.created_at || now,
           updatedAt: a.updated_at || now,
         })
-        .onDuplicateKeyUpdate({
-        set: {
-          seoTitle: v.seo_title,
-          seoDescription: v.seo_description,
-          updatedAt: now,
-        },
-      });
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
     }
   }
 
@@ -91,13 +85,7 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
         resultsCount: Number(kw.results_count || 0),
         createdAt: kw.created_at || now,
       })
-      .onDuplicateKeyUpdate({
-        set: {
-          seoTitle: v.seo_title,
-          seoDescription: v.seo_description,
-          updatedAt: now,
-        },
-      });
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 
   // 4. Seed Admin user if empty
@@ -117,12 +105,6 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
         agencyId: null,
         createdAt: snapshotAdmin?.created_at || now,
       })
-      .onDuplicateKeyUpdate({
-        set: {
-          seoTitle: v.seo_title,
-          seoDescription: v.seo_description,
-          updatedAt: now,
-        },
-      });
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
   }
 }
