@@ -8,14 +8,14 @@ if (Astro.locals.user) {
 
 <BaseLayout
   title="Sign In | PickMyAgency"
-  description="Sign in to the PickMyAgency Admin CMS or Agency Partner Dashboard."
+  description="Sign in to your PickMyAgency Partner Dashboard."
   canonicalPath="/login"
   noindex={true}
 >
   <section class="mx-auto max-w-md px-4 py-14 sm:px-6">
     <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Sign in to PickMyAgency</h1>
     <p class="mt-1.5 text-sm text-slate-600">
-      Access your Agency Partner Dashboard or Admin Moderation CMS.
+      Access your Agency Partner Dashboard.
     </p>
 
     <form
@@ -62,17 +62,6 @@ if (Astro.locals.user) {
         Create an agency account
       </a>
     </p>
-
-    <!-- Local dev admin credentials -->
-    <div class="mt-6 rounded-xl border border-slate-200 bg-slate-100 p-4 text-xs text-slate-700">
-      <p class="font-bold text-slate-900">Admin CMS Login (Default Local)</p>
-      <p class="mt-1.5">
-        <code>admin@findmyagency.local</code> / <code>Admin123!</code>
-      </p>
-      <p class="mt-1 text-slate-500">
-        Agencies can self-register at <a href="/register" class="text-teal-700 underline">/register</a> or claim a profile via <a href="/submit/" class="text-teal-700 underline">/submit/</a>.
-      </p>
-    </div>
   </section>
 
   <script>
