@@ -55,6 +55,7 @@ export const verticals = mysqlTable('verticals', {
   seoDescription: text('seo_description').notNull(),
   typicalBudgetRange: varchar('typical_budget_range', { length: 128 }).notNull(),
   differentiatorNote: text('differentiator_note').notNull(),
+  imageUrl: varchar('image_url', { length: 512 }).notNull().default(''),
   specialtiesJson: mediumtext('specialties_json').notNull(),
   faqsJson: mediumtext('faqs_json').notNull(),
   createdAt: varchar('created_at', { length: 64 }).notNull(),

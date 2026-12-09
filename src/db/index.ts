@@ -43,6 +43,7 @@ async function initializeTablesAndSeed() {
       seo_description TEXT NOT NULL,
       typical_budget_range VARCHAR(128) NOT NULL,
       differentiator_note TEXT NOT NULL,
+      image_url VARCHAR(512) NOT NULL DEFAULT '',
       specialties_json MEDIUMTEXT NOT NULL,
       faqs_json MEDIUMTEXT NOT NULL,
       created_at VARCHAR(64) NOT NULL,
@@ -200,6 +201,13 @@ async function initializeTablesAndSeed() {
       CONSTRAINT fk_candidates_kw FOREIGN KEY (keyword_id) REFERENCES sourcing_keywords(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  try {
+    await pool.query(`ALTER TABLE verticals ADD COLUMN image_url VARCHAR(512) NOT NULL DEFAULT ''`);
+  } catch (err: unknown) {
+    const code = (err as { errno?: number; code?: string })?.errno;
+    if (code !== 1060) throw err;
+  }
 
   await seedDatabaseIfEmpty(db);
 }

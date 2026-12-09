@@ -209,7 +209,9 @@ const specialtyIconMap: Record<string, any> = {
 const hubBannerMap: Record<string, string> = {
   healthcare: "/images/hub-healthcare.jpg",
   "ai-agents": "/images/hub-ai-agents.jpg",
-  marketing: "/images/hub-marketing.svg",
+  marketing: "/images/hub-marketing.jpg",
+  "ecommerce-integrations": "/images/hub-ecommerce-integrations.jpg",
+  "revops-gtm": "/images/hub-revops-gtm.jpg",
 };
 
 const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://pickmyagency.com";
@@ -417,7 +419,7 @@ const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(sit
           a.verticals.includes(vertical.slug),
         ).length;
         const bannerSrc =
-          hubBannerMap[vertical.slug] || "/images/hero-discovery.jpg";
+          vertical.imageUrl || hubBannerMap[vertical.slug] || "/images/hero-discovery.jpg";
         const shortPitch =
           vertical.slug === "healthcare"
             ? "BAA-ready studios, Epic/athenahealth EHR & ABDM India."
@@ -697,11 +699,12 @@ const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(sit
         </div>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           {upcomingVerticals.map((v) => (
-            <div class="flex items-start gap-3 rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/50 p-4">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 ring-1 ring-[#E5E4DE]">
-                <Icon
-                  name={v.slug === "ecommerce-integrations" ? "cart" : "chart"}
-                  class="h-4 w-4"
+            <div class="flex items-start gap-3.5 rounded-xl border border-[#E5E4DE] bg-[#F5F4F0]/50 p-4">
+              <div class="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-[#E5E4DE] bg-slate-100">
+                <img
+                  src={v.imageUrl || hubBannerMap[v.slug] || "/images/hero-discovery.jpg"}
+                  alt={v.name}
+                  class="h-full w-full object-cover"
                 />
               </div>
               <div class="flex-1">

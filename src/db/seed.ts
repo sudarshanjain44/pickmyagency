@@ -23,6 +23,7 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
         seoDescription: v.seo_description,
         typicalBudgetRange: v.typical_budget_range,
         differentiatorNote: v.differentiator_note,
+        imageUrl: (v as { image_url?: string }).image_url || '',
         specialtiesJson: v.specialties_json || '[]',
         faqsJson: v.faqs_json || '[]',
         createdAt: v.created_at || now,
@@ -32,6 +33,7 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
         set: {
           seoTitle: v.seo_title,
           seoDescription: v.seo_description,
+          imageUrl: (v as { image_url?: string }).image_url || '',
           updatedAt: now,
         },
       });

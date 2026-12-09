@@ -29,6 +29,7 @@ export interface HydratedVertical {
   seoDescription: string;
   typicalBudgetRange: string;
   differentiatorNote: string;
+  imageUrl: string;
   specialties: SpecialtyItem[];
   faqs: FaqItem[];
 }
@@ -83,6 +84,7 @@ export function hydrateVertical(row: typeof verticals.$inferSelect): HydratedVer
     seoDescription: row.seoDescription,
     typicalBudgetRange: row.typicalBudgetRange,
     differentiatorNote: row.differentiatorNote,
+    imageUrl: row.imageUrl || '/images/hero-discovery.jpg',
     specialties: safeParse<SpecialtyItem[]>(row.specialtiesJson, []),
     faqs: safeParse<FaqItem[]>(row.faqsJson, []),
   };
