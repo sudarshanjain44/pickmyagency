@@ -16,6 +16,21 @@ Disallow: /go/
 Disallow: /login
 Disallow: /register
 
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /api/
+Disallow: /go/
+Disallow: /login
+Disallow: /register
+
 Sitemap: ${origin}/sitemap.xml
 `;
 
