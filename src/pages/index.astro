@@ -435,9 +435,8 @@ const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(sit
               <img
                 src={bannerSrc}
                 alt={vertical.name}
-                class="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                class="h-full w-full object-cover brightness-110 contrast-[1.04] transition-transform duration-500 hover:scale-105"
               />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#111315]/80 via-[#111315]/20 to-transparent" />
               <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur-xs">
                   <Icon name="check" class="h-3 w-3" />
@@ -704,7 +703,7 @@ const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(sit
                 <img
                   src={v.imageUrl || hubBannerMap[v.slug] || "/images/hero-discovery.jpg"}
                   alt={v.name}
-                  class="h-full w-full object-cover"
+                  class="h-full w-full object-cover brightness-110 contrast-[1.04]"
                 />
               </div>
               <div class="flex-1">
