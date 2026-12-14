@@ -8,18 +8,17 @@ import Icon from './Icon.astro';
     id="match-bot-panel"
     class="hidden w-[calc(100vw-2.5rem)] sm:w-[400px] max-h-[82vh] flex-col overflow-hidden rounded-2xl border border-[#E5E4DE] bg-[#F5F4F0] shadow-2xl shadow-black/20"
     role="dialog"
-    aria-label="PickMyAgency Rule-Based Match Bot"
+    aria-label="PickMyAgency Pick Bot"
   >
     <!-- Header -->
     <div class="flex items-center justify-between bg-[#111315] px-4 py-3 text-white">
       <div class="flex items-center gap-2.5">
-        <span class="relative flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/40">
-          <Icon name="bot" class="h-4 w-4" />
+        <span class="relative flex h-8 w-8 items-center justify-center rounded-lg bg-white p-1 shadow-xs">
+          <img src="/images/pickmyagency-icon.png" alt="Pick Bot" class="h-full w-full object-contain" />
           <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#111315]"></span>
         </span>
         <div>
-          <p class="font-display text-sm font-bold leading-none text-white">Match Agent</p>
-          <p class="mt-0.5 font-mono text-[10px] text-slate-400">Rule-based shortlister &bull; Live DB</p>
+          <p class="font-display text-sm font-bold leading-none text-white">Pick Bot</p>
         </div>
       </div>
 
@@ -35,7 +34,7 @@ import Icon from './Icon.astro';
           type="button"
           id="bot-close-btn"
           class="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-          aria-label="Close Match Bot"
+          aria-label="Close Pick Bot"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
@@ -80,11 +79,11 @@ import Icon from './Icon.astro';
     aria-expanded="false"
     aria-controls="match-bot-panel"
   >
-    <span class="relative flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/20 text-blue-300">
-      <Icon name="bot" class="h-4 w-4" />
+    <span class="relative flex h-7 w-7 items-center justify-center rounded-full bg-white p-1">
+      <img src="/images/pickmyagency-icon.png" alt="Pick Bot" class="h-full w-full object-contain" />
       <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
     </span>
-    <span class="font-display text-xs tracking-tight sm:text-sm">Match Bot</span>
+    <span class="font-display text-xs tracking-tight sm:text-sm">Pick Bot</span>
   </button>
 </div>
 
