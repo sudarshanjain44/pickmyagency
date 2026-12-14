@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
 import { getLocationFlag } from '../../lib/location';
 import { getAdminOverviewStats, getAllVerticals } from '../../lib/queries';
 import { getConfiguredSerpProvider } from '../../lib/sourcing';
@@ -12,487 +13,999 @@ const serpProvider = getConfiguredSerpProvider();
 const agencyMap = new Map(stats.allAgencies.map((a) => [a.id, a]));
 const pendingCount = stats.pendingClaims.filter((c) => c.status === 'pending').length;
 const newMatchesCount = stats.allMatches.filter((m) => m.status === 'new').length;
+const matchedOrClosedCount = stats.allMatches.filter((m) => m.status !== 'new').length;
 const publishedCount = stats.allAgencies.filter((a) => a.status === 'published').length;
+const verifiedCount = stats.allAgencies.filter((a) => a.verified).length;
+const claimedCount = stats.allAgencies.filter((a) => a.claimed).length;
+const featuredCount = stats.allAgencies.filter((a) => a.featuredIn.length > 0).length;
+const withReviewsCount = stats.allAgencies.filter((a) => a.reviews.length > 0).length;
+const withBudgetCount = stats.allAgencies.filter((a) => a.minBudget !== 'Not disclosed').length;
+const newCandidatesCount = stats.candidates.filter((c) => c.status === 'new').length;
+
+const overallCtr = stats.totalViews > 0 ? ((stats.totalClicks / stats.totalViews) * 100).toFixed(1) : '0.0';
+const matchRoutingRate = stats.allMatches.length > 0 ? Math.round((matchedOrClosedCount / stats.allMatches.length) * 100) : 0;
 
 const getCountsForAgency = (agencyId: number) => {
-  const views = stats.clickStats.find((c) => c.agencyId === agencyId && c.eventType === 'profile_view')?.total ?? 0;
-  const clicks = stats.clickStats.find((c) => c.agencyId === agencyId && c.eventType === 'outbound_click')?.total ?? 0;
-  return { views, clicks };
+  const views = Number(stats.clickStats.find((c) => c.agencyId === agencyId && c.eventType === 'profile_view')?.total ?? 0);
+  const clicks = Number(stats.clickStats.find((c) => c.agencyId === agencyId && c.eventType === 'outbound_click')?.total ?? 0);
+  const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
+  return { views, clicks, ctr };
 };
+
+const topAgencies = [...stats.allAgencies]
+  .map((ag) => ({ ag, ...getCountsForAgency(ag.id) }))
+  .sort((a, b) => b.clicks * 3 + b.views - (a.clicks * 3 + a.views))
+  .slice(0, 10);
+
+const verticalAnalytics = verticals.map((v) => {
+  const vAgencies = stats.allAgencies.filter((a) => a.verticals.includes(v.slug));
+  const vIds = new Set(vAgencies.map((a) => a.id));
+  const views = stats.clickStats
+    .filter((c) => vIds.has(c.agencyId) && c.eventType === 'profile_view')
+    .reduce((acc, c) => acc + Number(c.total), 0);
+  const clicks = stats.clickStats
+    .filter((c) => vIds.has(c.agencyId) && c.eventType === 'outbound_click')
+    .reduce((acc, c) => acc + Number(c.total), 0);
+  const leads = stats.allMatches.filter((m) => m.verticalSlug === v.slug).length;
+  return {
+    vertical: v,
+    agenciesCount: vAgencies.length,
+    verifiedCount: vAgencies.filter((a) => a.verified).length,
+    views,
+    clicks,
+    leads,
+  };
+});
+
+const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenciesCount));
 ---
 
 <BaseLayout
-  title="Admin CMS & Moderation | PickMyAgency"
-  description="Manage agencies, approve claims, route buyer leads, toggle sponsorships, and launch new verticals."
+  title="Admin Console & Analytics | PickMyAgency"
+  description="Manage agencies, approve claims, route buyer leads, monitor analytics, and launch new verticals."
   canonicalPath="/admin"
   noindex={true}
 >
-  <section class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-[1400px] flex-col justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6 lg:px-10">
-      <div>
-        <span class="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-white">
-          Admin CMS
-        </span>
-        <h1 class="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-          Platform Operations &amp; Moderation
-        </h1>
-        <p class="mt-1 text-sm text-slate-600">Signed in as {user?.email}</p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <a
-          href="#claims-section"
-          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Claims ({pendingCount})
-        </a>
-        <a
-          href="#matches-section"
-          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Match Leads ({stats.allMatches.length})
-        </a>
-        <a
-          href="#agencies-section"
-          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Agencies ({stats.allAgencies.length})
-        </a>
-        <a
-          href="#verticals-section"
-          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Verticals ({verticals.length})
-        </a>
-        <a
-          href="#sourcing-section"
-          class="rounded-lg border border-teal-600 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
-        >
-          SERP Sourcing ({stats.candidates.filter((c) => c.status === 'new').length})
-        </a>
-      </div>
-    </div>
-  </section>
+  <div class="min-h-[calc(100vh-72px)] bg-[#F5F4F0] lg:flex">
+    <!-- Left Sidebar -->
+    <aside class="w-full shrink-0 border-b border-slate-800 bg-[#111315] text-slate-300 lg:sticky lg:top-[72px] lg:flex lg:h-[calc(100vh-72px)] lg:w-64 lg:flex-col lg:justify-between lg:border-b-0 lg:border-r">
+      <div class="p-4 lg:p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="inline-flex items-center gap-1.5 rounded-md bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-blue-400 ring-1 ring-blue-500/30">
+              Admin Console
+            </span>
+            <p class="mt-1.5 text-sm font-bold text-white">Platform Operations</p>
+          </div>
+          <button
+            type="button"
+            id="admin-mobile-nav-toggle"
+            class="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-200 lg:hidden"
+          >
+            Menu
+          </button>
+        </div>
 
-  <div class="mx-auto max-w-[1400px] space-y-10 px-4 py-8 sm:px-6 lg:px-10">
-    <!-- KPI Strip -->
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      <div class="rounded-xl border border-slate-200 bg-white p-4">
-        <p class="text-xs font-medium text-slate-500">Published Agencies</p>
-        <p class="mt-1 text-2xl font-extrabold text-slate-900">{publishedCount}</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4">
-        <p class="text-xs font-medium text-slate-500">Pending Claims / Submissions</p>
-        <p class="mt-1 text-2xl font-extrabold text-amber-600">{pendingCount}</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4">
-        <p class="text-xs font-medium text-slate-500">New Match Briefs</p>
-        <p class="mt-1 text-2xl font-extrabold text-teal-700">{newMatchesCount}</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4">
-        <p class="text-xs font-medium text-slate-500">Total Profile Views</p>
-        <p class="mt-1 text-2xl font-extrabold text-slate-900">{stats.totalViews}</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4">
-        <p class="text-xs font-medium text-slate-500">Tracked Outbound Clicks</p>
-        <p class="mt-1 text-2xl font-extrabold text-emerald-700">{stats.totalClicks}</p>
-      </div>
-    </div>
+        <nav id="admin-sidebar-nav" class="mt-5 hidden space-y-1 lg:block" aria-label="Admin sections">
+          <button
+            type="button"
+            data-admin-tab="overview"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl bg-blue-600 px-3 py-2.5 text-left text-xs font-semibold text-white transition-colors"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="chart" class="h-4 w-4" />
+              Overview &amp; Analytics
+            </span>
+          </button>
 
-    <!-- 1. Claims & Sponsorship Queue -->
-    <section id="claims-section" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 class="text-lg font-bold text-slate-900">Agency Claims, New Submissions &amp; Sponsor Requests</h2>
-      {stats.pendingClaims.length === 0 ? (
-        <p class="mt-3 text-sm text-slate-500">No agency submissions yet. Test via <a href="/submit/" class="text-teal-700 underline">/submit/</a>.</p>
-      ) : (
-        <div class="mt-4 space-y-3">
-          {stats.pendingClaims.map((claim) => (
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-bold text-slate-900">{claim.agencyName}</span>
-                  <span class="rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700">
-                    {claim.requestType}
-                  </span>
-                  <span class="text-xs text-slate-600">Hub: {claim.verticalSlug}</span>
-                  <span class="text-xs font-medium text-slate-700">{claim.minBudget}</span>
-                </div>
-                <span
-                  class={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    claim.status === 'approved'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : claim.status === 'rejected'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {claim.status}
+          <button
+            type="button"
+            data-admin-tab="matches"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="target" class="h-4 w-4" />
+              Match Leads
+            </span>
+            <span class={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${newMatchesCount > 0 ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-300'}`}>
+              {newMatchesCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-admin-tab="claims"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="shield-check" class="h-4 w-4" />
+              Claims &amp; Listings
+            </span>
+            <span class={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${pendingCount > 0 ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-300'}`}>
+              {pendingCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-admin-tab="agencies"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="building" class="h-4 w-4" />
+              Agencies Directory
+            </span>
+            <span class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+              {stats.allAgencies.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-admin-tab="verticals"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="layers" class="h-4 w-4" />
+              Verticals &amp; Images
+            </span>
+            <span class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+              {verticals.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-admin-tab="sourcing"
+            class="admin-nav-btn flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span class="flex items-center gap-2.5">
+              <Icon name="sparkles" class="h-4 w-4" />
+              SERP &amp; URL Sourcing
+            </span>
+            <span class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+              {newCandidatesCount}
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="hidden border-t border-slate-800 p-4 text-xs lg:block">
+        <p class="truncate font-semibold text-white">{user?.name || 'Admin'}</p>
+        <p class="truncate text-[11px] text-slate-400">{user?.email}</p>
+        <div class="mt-3 flex items-center gap-2">
+          <a
+            href="/"
+            class="flex-1 rounded-lg border border-slate-700 bg-white/5 px-2.5 py-1.5 text-center text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+          >
+            Live Site
+          </a>
+          <button
+            type="button"
+            id="admin-logout-btn"
+            class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+      <div class="mx-auto max-w-6xl space-y-6">
+        <!-- Top Context Bar -->
+        <div class="flex flex-col justify-between gap-3 rounded-2xl border border-[#E5E4DE] bg-white px-5 py-4 shadow-xs sm:flex-row sm:items-center">
+          <div>
+            <h1 id="admin-section-heading" class="text-xl font-extrabold text-[#111315] sm:text-2xl">
+              Overview &amp; Analytics
+            </h1>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Real-time directory health, traffic attribution, lead pipeline, and moderation controls.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700 ring-1 ring-emerald-600/20">
+              {publishedCount} Published
+            </span>
+            <span class="rounded-full bg-blue-50 px-3 py-1 font-semibold text-[#1E40AF] ring-1 ring-blue-600/15">
+              CTR {overallCtr}%
+            </span>
+            <span class={`rounded-full px-3 py-1 font-semibold ring-1 ${serpProvider ? 'bg-teal-50 text-teal-800 ring-teal-600/20' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+              {serpProvider ? `SERP: ${serpProvider}` : 'SERP: URL Crawl'}
+            </span>
+          </div>
+        </div>
+
+        <!-- TAB 1: OVERVIEW & ANALYTICS -->
+        <div data-admin-panel="overview" class="space-y-6">
+          <!-- Primary KPI Grid -->
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Published Agencies</p>
+                <span class="rounded-lg bg-blue-50 p-1.5 text-[#1E40AF]">
+                  <Icon name="building" class="h-4 w-4" />
                 </span>
               </div>
-              <p class="mt-2 text-xs text-slate-600">
-                Contact: {claim.contactEmail} &bull; Website: {claim.website}
+              <p class="mt-2 text-3xl font-extrabold text-[#111315]">{publishedCount}</p>
+              <p class="mt-1.5 text-xs text-slate-600">
+                <span class="font-semibold text-emerald-700">{verifiedCount} verified</span> &bull; {claimedCount} claimed &bull; {featuredCount} featured
               </p>
-              <p class="mt-2 text-sm text-slate-700">{claim.details}</p>
-
-              {claim.status === 'pending' && (
-                <div class="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    data-claim-action="approve"
-                    data-claim-id={claim.id}
-                    class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                  >
-                    Approve &amp; Verify
-                  </button>
-                  <button
-                    type="button"
-                    data-claim-action="reject"
-                    data-claim-id={claim.id}
-                    class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                  >
-                    Reject
-                  </button>
-                </div>
-              )}
             </div>
-          ))}
-        </div>
-      )}
-    </section>
 
-    <!-- 2. Match Leads & Routing -->
-    <section id="matches-section" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 class="text-lg font-bold text-slate-900">Buyer Match Briefs &amp; Lead Routing</h2>
-      <div class="mt-4 space-y-4">
-        {stats.allMatches.map((match) => {
-          const assigned = stats.allAssignments.filter((a) => a.matchRequestId === match.id);
-          return (
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="font-bold text-slate-900">#{match.id} &mdash; {match.buyerName}</span>
-                  <span class="ml-2 text-xs text-slate-600">({match.buyerEmail})</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="rounded bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-                    {match.verticalSlug} &bull; {match.budgetTier}
-                  </span>
-                  <select
-                    data-match-status={match.id}
-                    class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
-                  >
-                    <option value="new" selected={match.status === 'new'}>new</option>
-                    <option value="matched" selected={match.status === 'matched'}>matched</option>
-                    <option value="closed" selected={match.status === 'closed'}>closed</option>
-                  </select>
-                </div>
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Traffic &amp; Outbound CTR</p>
+                <span class="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
+                  <Icon name="chart" class="h-4 w-4" />
+                </span>
               </div>
-
-              {match.preferredAgencySlug && (
-                <p class="mt-1 text-xs font-semibold text-teal-700">
-                  Buyer requested preference: {match.preferredAgencySlug}
-                </p>
-              )}
-              <p class="mt-2 text-sm text-slate-700">{match.brief}</p>
-              <p class="mt-1 text-xs text-slate-500">Specs: {match.specsJson}</p>
-
-              <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
-                <span class="text-xs font-semibold text-slate-700">Routed to:</span>
-                {assigned.length === 0 ? (
-                  <span class="text-xs text-slate-500">Not yet assigned</span>
-                ) : (
-                  assigned.map((a) => (
-                    <span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800 ring-1 ring-teal-600/20">
-                      {agencyMap.get(a.agencyId)?.name || `Agency #${a.agencyId}`} ({a.status})
-                    </span>
-                  ))
-                )}
-
-                <div class="ml-auto flex items-center gap-2">
-                  <select
-                    data-assign-select={match.id}
-                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
-                  >
-                    {stats.allAgencies
-                      .filter((ag) => ag.status === 'published')
-                      .map((ag) => (
-                        <option value={ag.id}>{ag.name} ({ag.minBudget})</option>
-                      ))}
-                  </select>
-                  <button
-                    type="button"
-                    data-assign-btn={match.id}
-                    class="rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800"
-                  >
-                    Route Lead
-                  </button>
-                </div>
+              <div class="mt-2 flex items-baseline gap-2.5">
+                <p class="text-3xl font-extrabold text-[#111315]">{stats.totalViews}</p>
+                <span class="text-xs font-semibold text-slate-500">views</span>
+                <span class="text-slate-300">/</span>
+                <p class="text-2xl font-extrabold text-emerald-700">{stats.totalClicks}</p>
+                <span class="text-xs font-semibold text-slate-500">clicks</span>
               </div>
+              <p class="mt-1.5 text-xs text-slate-600">
+                Outbound click-through rate: <span class="font-mono font-bold text-[#111315]">{overallCtr}%</span>
+              </p>
             </div>
-          );
-        })}
-      </div>
-    </section>
 
-    <!-- 3. Agencies Manager + Quick Create -->
-    <section id="agencies-section" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-bold text-slate-900">Agencies Manager &amp; Featured Sponsorships</h2>
-        <span class="text-xs text-slate-500">Edit featured slugs (comma-separated, e.g. healthcare, epic-ehr-integration-agencies)</span>
-      </div>
-
-      <!-- Quick Add Agency -->
-      <form id="admin-create-agency" class="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:grid-cols-6">
-        <input name="name" type="text" required placeholder="Agency Name" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-1" />
-        <input name="website" type="url" required placeholder="https://..." class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-1" />
-        <input name="tagline" type="text" required placeholder="Short tagline" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-2" />
-        <select name="vertical" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-          {verticals.map((v) => (
-            <option value={v.slug}>{v.shortName}</option>
-          ))}
-        </select>
-        <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-          + Add Agency
-        </button>
-      </form>
-
-      <div class="mt-5 overflow-x-auto">
-        <table class="w-full min-w-[820px] text-left text-xs">
-          <thead class="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
-            <tr>
-              <th class="px-3 py-2.5">Agency &amp; HQ</th>
-              <th class="px-3 py-2.5">Status</th>
-              <th class="px-3 py-2.5">Verified</th>
-              <th class="px-3 py-2.5">Featured Slots (comma-separated)</th>
-              <th class="px-3 py-2.5">Views / Clicks</th>
-              <th class="px-3 py-2.5">Save</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            {stats.allAgencies.map((ag) => {
-              const counts = getCountsForAgency(ag.id);
-              return (
-                <tr data-agency-row={ag.id}>
-                  <td class="px-3 py-2.5 font-semibold text-slate-900">
-                    <a href={`/agencies/${ag.slug}/`} class="hover:text-teal-700">{ag.name}</a>
-                    <div class="text-[11px] font-normal text-slate-500">
-                      <span aria-hidden="true">{getLocationFlag(ag.country || ag.headquarters, ag.region)}</span>{' '}
-                      {ag.headquarters || ag.country || 'Location unset'} &bull; {ag.verticals.join(', ')}
-                    </div>
-                  </td>
-                  <td class="px-3 py-2.5">
-                    <select data-ag-status={ag.id} class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
-                      <option value="published" selected={ag.status === 'published'}>published</option>
-                      <option value="pending" selected={ag.status === 'pending'}>pending</option>
-                      <option value="archived" selected={ag.status === 'archived'}>archived</option>
-                    </select>
-                  </td>
-                  <td class="px-3 py-2.5">
-                    <input type="checkbox" data-ag-verified={ag.id} checked={ag.verified} class="h-4 w-4 accent-teal-700" />
-                  </td>
-                  <td class="px-3 py-2.5">
-                    <input
-                      type="text"
-                      data-ag-featured={ag.id}
-                      value={ag.featuredIn.join(', ')}
-                      placeholder="e.g. healthcare"
-                      class="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-                    />
-                  </td>
-                  <td class="px-3 py-2.5 font-medium text-slate-700">
-                    {counts.views} views / <span class="text-emerald-700">{counts.clicks} clicks</span>
-                  </td>
-                  <td class="px-3 py-2.5">
-                    <button
-                      type="button"
-                      data-ag-save={ag.id}
-                      class="rounded bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
-                    >
-                      Save
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 4. Vertical Rollout Manager -->
-    <section id="verticals-section" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 class="text-lg font-bold text-slate-900">Multi-Vertical Wave Rollout</h2>
-      <p class="mt-1 text-xs text-slate-600">
-        Activate Wave 2 hubs immediately when ready—no code redeploy required.
-      </p>
-      <div class="mt-4 grid gap-4 sm:grid-cols-2">
-        {verticals.map((v) => (
-          <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div>
-              <span class="text-[11px] font-bold uppercase text-slate-500">{v.wave}</span>
-              <h3 class="font-bold text-slate-900">{v.name}</h3>
-              <p class="text-xs text-slate-600">/{v.slug}/</p>
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Lead &amp; Claim Pipeline</p>
+                <span class="rounded-lg bg-amber-50 p-1.5 text-amber-700">
+                  <Icon name="target" class="h-4 w-4" />
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2.5">
+                <p class="text-3xl font-extrabold text-[#111315]">{stats.allMatches.length}</p>
+                <span class="text-xs font-semibold text-slate-500">leads</span>
+                <span class="text-slate-300">/</span>
+                <p class="text-2xl font-extrabold text-amber-600">{pendingCount}</p>
+                <span class="text-xs font-semibold text-slate-500">pending claims</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-600">
+                <span class="font-semibold text-teal-700">{newMatchesCount} new</span> &bull; {matchRoutingRate}% routed/closed
+              </p>
             </div>
-            <button
-              type="button"
-              data-vertical-toggle={v.id}
-              data-next-status={v.status === 'active' ? 'coming-soon' : 'active'}
-              class={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                v.status === 'active'
-                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                  : 'bg-slate-900 text-white hover:bg-slate-800'
-              }`}
-            >
-              {v.status === 'active' ? 'Active (Click to Pause)' : 'Coming Soon (Activate)'}
-            </button>
+
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Clutch-Grade Coverage</p>
+              <p class="mt-2 text-2xl font-extrabold text-[#111315]">
+                {withReviewsCount} <span class="text-sm font-semibold text-slate-500">/ {stats.allAgencies.length}</span>
+              </p>
+              <p class="mt-1 text-xs text-slate-600">
+                Agencies with verified public ratings &bull; {withBudgetCount} with disclosed min budget
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Vertical Hubs</p>
+              <p class="mt-2 text-2xl font-extrabold text-[#111315]">
+                {verticals.filter((v) => v.status === 'active').length} <span class="text-sm font-semibold text-slate-500">active</span>
+              </p>
+              <p class="mt-1 text-xs text-slate-600">
+                {verticals.filter((v) => v.status === 'coming-soon').length} Wave 2 hubs queued
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sourcing Queue</p>
+              <p class="mt-2 text-2xl font-extrabold text-[#111315]">{newCandidatesCount}</p>
+              <p class="mt-1 text-xs text-slate-600">
+                New candidates &bull; {stats.keywords.length} tracked keywords
+              </p>
+            </div>
           </div>
-        ))}
-      </div>
-    </section>
 
-    <!-- 5. Google SERP & Website Sourcing Engine -->
-    <section id="sourcing-section" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Keyword &amp; SERP Agency Sourcing</h2>
-          <p class="mt-1 text-xs text-slate-600">
-            Source real agencies from Google Search APIs (Serper / SerpAPI / Google CSE) or crawl pasted agency URLs for compliance &amp; tech-stack signals.
-          </p>
-        </div>
-        <span class={`rounded-full px-3 py-1 text-xs font-semibold ${serpProvider ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20'}`}>
-          {serpProvider ? `SERP API Ready: ${serpProvider}` : 'No SERP API Key (URL Crawl Ready)'}
-        </span>
-      </div>
+          <!-- Vertical Breakdown + Top Agencies -->
+          <div class="grid gap-6 lg:grid-cols-5">
+            <!-- Vertical Performance -->
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs lg:col-span-2">
+              <h2 class="text-sm font-bold text-[#111315]">Performance by Vertical</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Directory inventory, traffic, and buyer demand per hub.</p>
+              <div class="mt-4 space-y-4">
+                {verticalAnalytics.map((item) => {
+                  const pct = Math.round((item.agenciesCount / maxVerticalAgencies) * 100);
+                  return (
+                    <div>
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-900">{item.vertical.shortName}</span>
+                        <span class="font-mono text-[11px] text-slate-600">
+                          {item.agenciesCount} studios &bull; {item.views}v / {item.clicks}c &bull; {item.leads} leads
+                        </span>
+                      </div>
+                      <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          class={`h-full rounded-full ${item.vertical.status === 'active' ? 'bg-[#1E40AF]' : 'bg-slate-400'}`}
+                          style={`width: ${pct}%`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
-      <p id="sourcing-status-msg" class="mt-3 hidden rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800"></p>
-
-      <div class="mt-4 grid gap-6 lg:grid-cols-2">
-        <!-- Target Keywords -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <h3 class="text-sm font-bold text-slate-900">Target Search Terms</h3>
-          <form id="add-keyword-form" class="mt-3 flex flex-wrap gap-2">
-            <input name="keyword" type="text" required placeholder="e.g. epic fhir integration agency" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
-            <select name="verticalSlug" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-              {verticals.filter((v) => v.status === 'active').map((v) => (
-                <option value={v.slug}>{v.shortName}</option>
-              ))}
-            </select>
-            <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-              + Add Term
-            </button>
-          </form>
-
-          <div class="mt-4 space-y-2 max-h-72 overflow-y-auto">
-            {stats.keywords.map((kw) => (
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
+            <!-- Top Performing Agencies -->
+            <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs lg:col-span-3">
+              <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-xs font-bold text-slate-900">{kw.keyword}</p>
-                  <p class="text-[11px] text-slate-500">
-                    {kw.verticalSlug}{kw.specialtySlug ? ` / ${kw.specialtySlug}` : ''} &bull; Found: {kw.resultsCount}
-                  </p>
+                  <h2 class="text-sm font-bold text-[#111315]">Top Agencies by Traffic &amp; Outbound Clicks</h2>
+                  <p class="mt-0.5 text-xs text-slate-500">Ranked by weighted outbound clicks and profile views.</p>
                 </div>
                 <button
                   type="button"
-                  data-run-serp={kw.id}
-                  class="shrink-0 rounded bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
+                  data-jump-tab="agencies"
+                  class="text-xs font-semibold text-[#1E40AF] hover:underline"
                 >
-                  Run SERP
+                  Manage All &rarr;
                 </button>
               </div>
-            ))}
+              <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <tr>
+                      <th class="py-2 pr-3">Agency</th>
+                      <th class="px-2 py-2">Views</th>
+                      <th class="px-2 py-2">Clicks</th>
+                      <th class="px-2 py-2">CTR</th>
+                      <th class="py-2 pl-2 text-right">Badges</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    {topAgencies.map(({ ag, views, clicks, ctr }) => (
+                      <tr>
+                        <td class="py-2.5 pr-3 font-semibold text-slate-900">
+                          <a href={`/agencies/${ag.slug}/`} class="hover:text-[#1E40AF]">{ag.name}</a>
+                          <div class="text-[11px] font-normal text-slate-500">{ag.verticals.join(', ')}</div>
+                        </td>
+                        <td class="px-2 py-2.5 font-mono text-slate-700">{views}</td>
+                        <td class="px-2 py-2.5 font-mono font-bold text-emerald-700">{clicks}</td>
+                        <td class="px-2 py-2.5 font-mono text-slate-600">{ctr}%</td>
+                        <td class="py-2.5 pl-2 text-right">
+                          <div class="inline-flex flex-wrap justify-end gap-1">
+                            {ag.verified && (
+                              <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Verified</span>
+                            )}
+                            {ag.claimed && (
+                              <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1E40AF]">Claimed</span>
+                            )}
+                            {ag.featuredIn.length > 0 && (
+                              <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Featured</span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Analytics Events Feed -->
+          <div class="rounded-2xl border border-[#E5E4DE] bg-white p-5 shadow-xs">
+            <h2 class="text-sm font-bold text-[#111315]">Recent Traffic &amp; Outbound Click Events</h2>
+            {stats.recentEvents.length === 0 ? (
+              <p class="mt-2 text-xs text-slate-500">No tracked profile views or outbound clicks recorded yet.</p>
+            ) : (
+              <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <tr>
+                      <th class="py-2 pr-3">Event</th>
+                      <th class="px-2 py-2">Agency</th>
+                      <th class="px-2 py-2">Source Path</th>
+                      <th class="py-2 pl-2 text-right">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    {stats.recentEvents.map((ev) => {
+                      const ag = agencyMap.get(ev.agencyId);
+                      return (
+                        <tr>
+                          <td class="py-2 pr-3">
+                            <span class={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${ev.eventType === 'outbound_click' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
+                              {ev.eventType}
+                            </span>
+                          </td>
+                          <td class="px-2 py-2 font-semibold text-slate-900">
+                            {ag ? ag.name : `Agency #${ev.agencyId}`}
+                          </td>
+                          <td class="px-2 py-2 font-mono text-[11px] text-slate-600">{ev.sourcePath}</td>
+                          <td class="py-2 pl-2 text-right font-mono text-[11px] text-slate-500">
+                            {new Date(ev.createdAt).toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
 
-        <!-- Direct URL Crawler -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <h3 class="text-sm font-bold text-slate-900">Direct URL / Website Signal Crawler</h3>
-          <p class="mt-1 text-xs text-slate-600">
-            Paste agency URLs (one per line) to extract titles, descriptions, emails, and EHR/AI signals.
-          </p>
-          <form id="crawl-urls-form" class="mt-3 space-y-2.5">
-            <select name="verticalSlug" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
-              {verticals.filter((v) => v.status === 'active').map((v) => (
-                <option value={v.slug}>{v.name}</option>
+        <!-- TAB 2: MATCH LEADS -->
+        <section data-admin-panel="matches" class="hidden rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-[#111315]">Buyer Match Briefs &amp; Lead Routing</h2>
+              <p class="text-xs text-slate-500">Filter incoming buyer briefs and route them to up to 3 published agencies.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              {['all', 'new', 'matched', 'closed'].map((st) => (
+                <button
+                  type="button"
+                  data-match-filter={st}
+                  class={`match-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${st === 'all' ? 'bg-[#111315] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                >
+                  {st}
+                </button>
               ))}
-            </select>
-            <textarea
-              name="urlsText"
-              rows="5"
-              required
-              placeholder="https://htdhealth.com&#10;https://topflightapps.com"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-            ></textarea>
-            <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800">
-              Crawl &amp; Extract Signals
-            </button>
-          </form>
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <!-- Discovered Candidates Queue -->
-      <div class="mt-6">
-        <h3 class="text-sm font-bold text-slate-900">
-          Discovered Candidates ({stats.candidates.filter((c) => c.status === 'new').length} new)
-        </h3>
-        {stats.candidates.length === 0 ? (
-          <p class="mt-2 text-xs text-slate-500">No candidates queued yet. Run a SERP keyword or crawl URLs above.</p>
-        ) : (
-          <div class="mt-3 space-y-2.5">
-            {stats.candidates.map((cand) => {
-              const signals = JSON.parse(cand.detectedSignalsJson || '[]') as string[];
-              return (
-                <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-bold text-sm text-slate-900">{cand.extractedName}</span>
-                      <a href={`https://${cand.domain}`} target="_blank" rel="noopener noreferrer" class="text-xs text-teal-700 underline">
-                        {cand.domain}
-                      </a>
-                      <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700">
-                        {cand.verticalSlug}
-                      </span>
-                      <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cand.status === 'imported' ? 'bg-emerald-100 text-emerald-800' : cand.status === 'ignored' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>
-                        {cand.status}
-                      </span>
-                    </div>
-                    <p class="mt-1 text-xs text-slate-600">{cand.extractedTagline}</p>
-                    {signals.length > 0 && (
-                      <div class="mt-1.5 flex flex-wrap gap-1">
-                        {signals.map((sig) => (
-                          <span class="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 ring-1 ring-slate-200">
-                            {sig}
-                          </span>
-                        ))}
+          {stats.allMatches.length === 0 ? (
+            <p class="mt-4 text-sm text-slate-500">No buyer match briefs submitted yet.</p>
+          ) : (
+            <div class="mt-5 space-y-4">
+              {stats.allMatches.map((match) => {
+                const assigned = stats.allAssignments.filter((a) => a.matchRequestId === match.id);
+                return (
+                  <div data-match-card={match.status} class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="font-bold text-slate-900">#{match.id} &mdash; {match.buyerName}</span>
+                        <span class="ml-2 text-xs text-slate-600">({match.buyerEmail})</span>
                       </div>
+                      <div class="flex items-center gap-2">
+                        <span class="rounded bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                          {match.verticalSlug} &bull; {match.budgetTier}
+                        </span>
+                        <select
+                          data-match-status={match.id}
+                          class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
+                        >
+                          <option value="new" selected={match.status === 'new'}>new</option>
+                          <option value="matched" selected={match.status === 'matched'}>matched</option>
+                          <option value="closed" selected={match.status === 'closed'}>closed</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {match.preferredAgencySlug && (
+                      <p class="mt-1 text-xs font-semibold text-teal-700">
+                        Buyer requested preference: {match.preferredAgencySlug}
+                      </p>
                     )}
+                    <p class="mt-2 text-sm text-slate-700">{match.brief}</p>
+                    <p class="mt-1 text-xs text-slate-500">Specs: {match.specsJson}</p>
+
+                    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                      <span class="text-xs font-semibold text-slate-700">Routed to:</span>
+                      {assigned.length === 0 ? (
+                        <span class="text-xs text-slate-500">Not yet assigned</span>
+                      ) : (
+                        assigned.map((a) => (
+                          <span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800 ring-1 ring-teal-600/20">
+                            {agencyMap.get(a.agencyId)?.name || `Agency #${a.agencyId}`} ({a.status})
+                          </span>
+                        ))
+                      )}
+
+                      <div class="ml-auto flex items-center gap-2">
+                        <select
+                          data-assign-select={match.id}
+                          class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                        >
+                          {stats.allAgencies
+                            .filter((ag) => ag.status === 'published')
+                            .map((ag) => (
+                              <option value={ag.id}>{ag.name} ({ag.minBudget})</option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          data-assign-btn={match.id}
+                          class="rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800"
+                        >
+                          Route Lead
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  {cand.status === 'new' && (
-                    <div class="flex shrink-0 gap-2">
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <!-- TAB 3: CLAIMS & LISTINGS -->
+        <section data-admin-panel="claims" class="hidden rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-xs">
+          <h2 class="text-lg font-bold text-[#111315]">Agency Claims, New Submissions &amp; Sponsor Requests</h2>
+          {stats.pendingClaims.length === 0 ? (
+            <p class="mt-3 text-sm text-slate-500">No agency submissions yet. Test via <a href="/submit/" class="text-teal-700 underline">/submit/</a>.</p>
+          ) : (
+            <div class="mt-4 space-y-3">
+              {stats.pendingClaims.map((claim) => (
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-bold text-slate-900">{claim.agencyName}</span>
+                      <span class="rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700">
+                        {claim.requestType}
+                      </span>
+                      <span class="text-xs text-slate-600">Hub: {claim.verticalSlug}</span>
+                      <span class="text-xs font-medium text-slate-700">{claim.minBudget}</span>
+                    </div>
+                    <span
+                      class={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        claim.status === 'approved'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : claim.status === 'rejected'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {claim.status}
+                    </span>
+                  </div>
+                  <p class="mt-2 text-xs text-slate-600">
+                    Contact: {claim.contactEmail} &bull; Website: {claim.website}
+                  </p>
+                  <p class="mt-2 text-sm text-slate-700">{claim.details}</p>
+
+                  {claim.status === 'pending' && (
+                    <div class="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        data-import-candidate={cand.id}
+                        data-claim-action="approve"
+                        data-claim-id={claim.id}
                         class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                       >
-                        Import Agency
+                        Approve &amp; Verify
                       </button>
                       <button
                         type="button"
-                        data-ignore-candidate={cand.id}
-                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                        data-claim-action="reject"
+                        data-claim-id={claim.id}
+                        class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                       >
-                        Ignore
+                        Reject
                       </button>
                     </div>
                   )}
                 </div>
-              );
-            })}
+              ))}
+            </div>
+          )}
+        </section>
+
+        <!-- TAB 4: AGENCIES DIRECTORY -->
+        <section data-admin-panel="agencies" class="hidden rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-[#111315]">Agencies Manager &amp; Featured Sponsorships</h2>
+              <p class="text-xs text-slate-500">Search agencies, filter by vertical/status, toggle verification, and manage featured placements.</p>
+            </div>
           </div>
-        )}
+
+          <!-- Quick Add Agency -->
+          <form id="admin-create-agency" class="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:grid-cols-6">
+            <input name="name" type="text" required placeholder="Agency Name" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-1" />
+            <input name="website" type="url" required placeholder="https://..." class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-1" />
+            <input name="tagline" type="text" required placeholder="Short tagline" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:col-span-2" />
+            <select name="vertical" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+              {verticals.map((v) => (
+                <option value={v.slug}>{v.shortName}</option>
+              ))}
+            </select>
+            <button type="submit" class="rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-semibold text-white hover:bg-black">
+              + Add Agency
+            </button>
+          </form>
+
+          <!-- Search & Filter Bar -->
+          <div class="mt-4 flex flex-wrap items-center gap-2.5">
+            <input
+              id="admin-agency-search"
+              type="search"
+              placeholder="Search agency name or HQ..."
+              class="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            />
+            <select id="admin-agency-vertical" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+              <option value="all">All Verticals</option>
+              {verticals.map((v) => (
+                <option value={v.slug}>{v.shortName}</option>
+              ))}
+            </select>
+            <select id="admin-agency-status-filter" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+              <option value="all">All Statuses</option>
+              <option value="published">published</option>
+              <option value="pending">pending</option>
+              <option value="archived">archived</option>
+            </select>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[820px] text-left text-xs">
+              <thead class="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th class="px-3 py-2.5">Agency &amp; HQ</th>
+                  <th class="px-3 py-2.5">Pricing / Reviews</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th class="px-3 py-2.5">Verified</th>
+                  <th class="px-3 py-2.5">Featured Slots</th>
+                  <th class="px-3 py-2.5">Views / Clicks</th>
+                  <th class="px-3 py-2.5">Save</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                {stats.allAgencies.map((ag) => {
+                  const counts = getCountsForAgency(ag.id);
+                  const topRev = ag.reviews[0];
+                  return (
+                    <tr
+                      data-agency-row={ag.id}
+                      data-search-text={`${ag.name} ${ag.headquarters} ${ag.country}`.toLowerCase()}
+                      data-verticals={ag.verticals.join(',')}
+                      data-status={ag.status}
+                    >
+                      <td class="px-3 py-2.5 font-semibold text-slate-900">
+                        <a href={`/agencies/${ag.slug}/`} class="hover:text-[#1E40AF]">{ag.name}</a>
+                        <div class="text-[11px] font-normal text-slate-500">
+                          <span aria-hidden="true">{getLocationFlag(ag.country || ag.headquarters, ag.region)}</span>{' '}
+                          {ag.headquarters || ag.country || 'Location unset'} &bull; {ag.verticals.join(', ')}
+                        </div>
+                      </td>
+                      <td class="px-3 py-2.5 text-[11px] text-slate-600">
+                        <div class="font-mono font-semibold text-slate-800">{ag.minBudget}</div>
+                        <div>{topRev?.rating ? `★ ${topRev.rating.toFixed(1)} ${topRev.source}` : ag.hourlyBand}</div>
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <select data-ag-status={ag.id} class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                          <option value="published" selected={ag.status === 'published'}>published</option>
+                          <option value="pending" selected={ag.status === 'pending'}>pending</option>
+                          <option value="archived" selected={ag.status === 'archived'}>archived</option>
+                        </select>
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <input type="checkbox" data-ag-verified={ag.id} checked={ag.verified} class="h-4 w-4 accent-[#1E40AF]" />
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <input
+                          type="text"
+                          data-ag-featured={ag.id}
+                          value={ag.featuredIn.join(', ')}
+                          placeholder="e.g. healthcare"
+                          class="w-full rounded border border-slate-300 px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td class="px-3 py-2.5 font-medium text-slate-700">
+                        {counts.views}v / <span class="text-emerald-700">{counts.clicks}c</span>
+                      </td>
+                      <td class="px-3 py-2.5">
+                        <button
+                          type="button"
+                          data-ag-save={ag.id}
+                          class="rounded bg-[#1E40AF] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                        >
+                          Save
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 5: VERTICALS & IMAGES -->
+        <section data-admin-panel="verticals" class="hidden rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-xs">
+          <h2 class="text-lg font-bold text-[#111315]">Verticals &amp; Service Image Manager</h2>
+          <p class="mt-1 text-xs text-slate-600">
+            Activate Wave 2 hubs and manage DB-logged service banner images without redeploying.
+          </p>
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            {verticals.map((v) => (
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div class="flex items-start gap-3">
+                  <img
+                    src={v.imageUrl}
+                    alt={v.name}
+                    class="h-16 w-24 shrink-0 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-[10px] font-bold uppercase text-slate-500">{v.wave}</span>
+                      <button
+                        type="button"
+                        data-vertical-toggle={v.id}
+                        data-next-status={v.status === 'active' ? 'coming-soon' : 'active'}
+                        class={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                          v.status === 'active'
+                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                            : 'bg-slate-900 text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        {v.status === 'active' ? 'Active (Pause)' : 'Coming Soon (Activate)'}
+                      </button>
+                    </div>
+                    <h3 class="mt-1 truncate text-sm font-bold text-slate-900">{v.name}</h3>
+                    <p class="text-xs text-slate-500">/{v.slug}/</p>
+                  </div>
+                </div>
+                <div class="mt-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    data-vertical-image-input={v.id}
+                    value={v.imageUrl}
+                    class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-700"
+                  />
+                  <button
+                    type="button"
+                    data-vertical-image-save={v.id}
+                    class="rounded-lg bg-[#111315] px-3 py-1 text-xs font-semibold text-white hover:bg-black"
+                  >
+                    Save Image
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- TAB 6: SERP & URL SOURCING -->
+        <section data-admin-panel="sourcing" class="hidden rounded-2xl border border-[#E5E4DE] bg-white p-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-[#111315]">Keyword &amp; SERP Agency Sourcing</h2>
+              <p class="mt-1 text-xs text-slate-600">
+                Source real agencies from Google Search APIs (Serper / SerpAPI / Google CSE) or crawl pasted agency URLs for compliance &amp; tech-stack signals.
+              </p>
+            </div>
+            <span class={`rounded-full px-3 py-1 text-xs font-semibold ${serpProvider ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20'}`}>
+              {serpProvider ? `SERP API Ready: ${serpProvider}` : 'No SERP API Key (URL Crawl Ready)'}
+            </span>
+          </div>
+
+          <p id="sourcing-status-msg" class="mt-3 hidden rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-800"></p>
+
+          <div class="mt-4 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <h3 class="text-sm font-bold text-slate-900">Target Search Terms</h3>
+              <form id="add-keyword-form" class="mt-3 flex flex-wrap gap-2">
+                <input name="keyword" type="text" required placeholder="e.g. epic fhir integration agency" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+                <select name="verticalSlug" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                  {verticals.filter((v) => v.status === 'active').map((v) => (
+                    <option value={v.slug}>{v.shortName}</option>
+                  ))}
+                </select>
+                <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                  + Add Term
+                </button>
+              </form>
+
+              <div class="mt-4 max-h-72 space-y-2 overflow-y-auto">
+                {stats.keywords.map((kw) => (
+                  <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">{kw.keyword}</p>
+                      <p class="text-[11px] text-slate-500">
+                        {kw.verticalSlug}{kw.specialtySlug ? ` / ${kw.specialtySlug}` : ''} &bull; Found: {kw.resultsCount}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-run-serp={kw.id}
+                      class="shrink-0 rounded bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
+                    >
+                      Run SERP
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <h3 class="text-sm font-bold text-slate-900">Direct URL / Website Signal Crawler</h3>
+              <p class="mt-1 text-xs text-slate-600">
+                Paste agency URLs (one per line) to extract titles, descriptions, emails, and EHR/AI signals.
+              </p>
+              <form id="crawl-urls-form" class="mt-3 space-y-2.5">
+                <select name="verticalSlug" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                  {verticals.filter((v) => v.status === 'active').map((v) => (
+                    <option value={v.slug}>{v.name}</option>
+                  ))}
+                </select>
+                <textarea
+                  name="urlsText"
+                  rows="5"
+                  required
+                  placeholder="https://htdhealth.com&#10;https://topflightapps.com"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                ></textarea>
+                <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800">
+                  Crawl &amp; Extract Signals
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <h3 class="text-sm font-bold text-slate-900">
+              Discovered Candidates ({newCandidatesCount} new)
+            </h3>
+            {stats.candidates.length === 0 ? (
+              <p class="mt-2 text-xs text-slate-500">No candidates queued yet. Run a SERP keyword or crawl URLs above.</p>
+            ) : (
+              <div class="mt-3 space-y-2.5">
+                {stats.candidates.map((cand) => {
+                  const signals = JSON.parse(cand.detectedSignalsJson || '[]') as string[];
+                  return (
+                    <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-sm font-bold text-slate-900">{cand.extractedName}</span>
+                          <a href={`https://${cand.domain}`} target="_blank" rel="noopener noreferrer" class="text-xs text-teal-700 underline">
+                            {cand.domain}
+                          </a>
+                          <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700">
+                            {cand.verticalSlug}
+                          </span>
+                          <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cand.status === 'imported' ? 'bg-emerald-100 text-emerald-800' : cand.status === 'ignored' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>
+                            {cand.status}
+                          </span>
+                        </div>
+                        <p class="mt-1 text-xs text-slate-600">{cand.extractedTagline}</p>
+                        {signals.length > 0 && (
+                          <div class="mt-1.5 flex flex-wrap gap-1">
+                            {signals.map((sig) => (
+                              <span class="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 ring-1 ring-slate-200">
+                                {sig}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      {cand.status === 'new' && (
+                        <div class="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            data-import-candidate={cand.id}
+                            class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                          >
+                            Import Agency
+                          </button>
+                          <button
+                            type="button"
+                            data-ignore-candidate={cand.id}
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                          >
+                            Ignore
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </div>
 
   <script>
+    const tabLabels: Record<string, string> = {
+      overview: 'Overview & Analytics',
+      matches: 'Buyer Match Leads',
+      claims: 'Claims & Listings',
+      agencies: 'Agencies Directory',
+      verticals: 'Verticals & Service Images',
+      sourcing: 'SERP & URL Sourcing',
+    };
+
+    const heading = document.getElementById('admin-section-heading');
+    const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-admin-tab]');
+    const panels = document.querySelectorAll<HTMLElement>('[data-admin-panel]');
+    const sidebarNav = document.getElementById('admin-sidebar-nav');
+
+    function activateTab(tabName: string) {
+      if (!tabLabels[tabName]) tabName = 'overview';
+      if (heading) heading.textContent = tabLabels[tabName];
+
+      panels.forEach((panel) => {
+        panel.classList.toggle('hidden', panel.dataset.adminPanel !== tabName);
+      });
+
+      navButtons.forEach((btn) => {
+        const active = btn.dataset.adminTab === tabName;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('hover:bg-white/5', !active);
+      });
+
+      if (window.location.hash !== `#${tabName}`) {
+        history.replaceState(null, '', `#${tabName}`);
+      }
+    }
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activateTab(btn.dataset.adminTab || 'overview');
+        if (window.innerWidth < 1024) sidebarNav?.classList.add('hidden');
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-jump-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.jumpTab || 'overview'));
+    });
+
+    document.getElementById('admin-mobile-nav-toggle')?.addEventListener('click', () => {
+      sidebarNav?.classList.toggle('hidden');
+    });
+
+    const initialHash = window.location.hash.replace('#', '');
+    if (initialHash && tabLabels[initialHash]) {
+      activateTab(initialHash);
+    }
+
+    document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+
+    // Match lead filter
+    const matchFilterBtns = document.querySelectorAll<HTMLButtonElement>('[data-match-filter]');
+    const matchCards = document.querySelectorAll<HTMLElement>('[data-match-card]');
+    matchFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.matchFilter || 'all';
+        matchFilterBtns.forEach((b) => {
+          const active = b.dataset.matchFilter === filter;
+          b.classList.toggle('bg-[#111315]', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-100', !active);
+          b.classList.toggle('text-slate-700', !active);
+        });
+        matchCards.forEach((card) => {
+          const show = filter === 'all' || card.dataset.matchCard === filter;
+          card.classList.toggle('hidden', !show);
+        });
+      });
+    });
+
+    // Agency directory search & filter
+    const agSearch = document.getElementById('admin-agency-search') as HTMLInputElement | null;
+    const agVertical = document.getElementById('admin-agency-vertical') as HTMLSelectElement | null;
+    const agStatusFilter = document.getElementById('admin-agency-status-filter') as HTMLSelectElement | null;
+    const agRows = document.querySelectorAll<HTMLTableRowElement>('[data-agency-row]');
+
+    function filterAgencyRows() {
+      const q = (agSearch?.value || '').trim().toLowerCase();
+      const v = agVertical?.value || 'all';
+      const st = agStatusFilter?.value || 'all';
+      agRows.forEach((row) => {
+        const matchQ = !q || (row.dataset.searchText || '').includes(q);
+        const matchV = v === 'all' || (row.dataset.verticals || '').split(',').includes(v);
+        const matchSt = st === 'all' || row.dataset.status === st;
+        row.classList.toggle('hidden', !(matchQ && matchV && matchSt));
+      });
+    }
+
+    agSearch?.addEventListener('input', filterAgencyRows);
+    agVertical?.addEventListener('change', filterAgencyRows);
+    agStatusFilter?.addEventListener('change', filterAgencyRows);
+
     // Claims approve/reject
     document.querySelectorAll<HTMLButtonElement>('[data-claim-action]').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -577,6 +1090,20 @@ const getCountsForAgency = (agencyId: number) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, status }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+
+    // Save vertical image URL
+    document.querySelectorAll<HTMLButtonElement>('[data-vertical-image-save]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.verticalImageSave);
+        const imageUrl = document.querySelector<HTMLInputElement>(`[data-vertical-image-input="${id}"]`)?.value || '';
+        const res = await fetch('/api/admin/verticals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, imageUrl }),
         });
         if (res.ok) window.location.reload();
       });

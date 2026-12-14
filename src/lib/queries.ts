@@ -322,6 +322,12 @@ export async function getAdminOverviewStats() {
     .filter((c) => c.eventType === 'outbound_click')
     .reduce((acc, c) => acc + Number(c.total), 0);
 
+  const recentEvents = await db
+    .select()
+    .from(analyticsEvents)
+    .orderBy(desc(analyticsEvents.id))
+    .limit(20);
+
   return {
     allAgencies,
     pendingClaims,
@@ -330,6 +336,7 @@ export async function getAdminOverviewStats() {
     keywords,
     candidates,
     clickStats,
+    recentEvents,
     totalViews,
     totalClicks,
   };
