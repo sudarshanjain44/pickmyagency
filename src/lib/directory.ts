@@ -58,7 +58,7 @@ export function buildOrganizationJsonLd(siteUrl: string) {
     '@type': 'Organization',
     name: 'PickMyAgency',
     url: `${origin}/`,
-    logo: `${origin}/images/hero-discovery.jpg`,
+    logo: `${origin}/images/pickmyagency-logo.png`,
     description:
       'Independent B2B agency discovery platform indexing vetted Healthcare/EHR, AI & Voice, and Growth Marketing agencies by public reviews, headquarters, and technical proof.',
   };
