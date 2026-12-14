@@ -34,6 +34,7 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
           seoTitle: v.seo_title,
           seoDescription: v.seo_description,
           imageUrl: (v as { image_url?: string }).image_url || '',
+          specialtiesJson: v.specialties_json || '[]',
           updatedAt: now,
         },
       });

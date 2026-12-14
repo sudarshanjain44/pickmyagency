@@ -197,6 +197,10 @@ const specialtyIconMap: Record<string, any> = {
   "gtm-outbound-ai-agencies": "target",
   "voice-ai-agencies-india": "mic",
   "whatsapp-automation-agencies-india": "whatsapp",
+  "fintech-ai-agent-agencies": "wallet",
+  "legal-compliance-ai-agencies": "shield-check",
+  "ecommerce-support-ai-agencies": "cart",
+  "enterprise-rag-workflow-automation": "bot",
   "seo-and-organic-growth": "search",
   "performance-marketing-ppc": "megaphone",
   "social-and-brand-marketing": "share",
@@ -718,6 +722,19 @@ const siteSchemas = [buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(sit
                     ? "Shopify Plus + NetSuite, SAP & ERP migrations."
                     : "HubSpot/Salesforce RevOps & Clay GTM pipelines."}
                 </p>
+                {v.specialties.length > 0 && (
+                  <div class="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {v.specialties.map((s) => (
+                      <span class="flex items-center gap-1.5 rounded-lg border border-[#E5E4DE] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                        <Icon
+                          name={v.slug === "ecommerce-integrations" ? "cart" : "chart"}
+                          class="h-3 w-3 shrink-0 text-[#1E40AF]"
+                        />
+                        <span class="truncate">{s.shortLabel}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}
