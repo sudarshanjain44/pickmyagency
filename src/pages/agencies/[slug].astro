@@ -397,7 +397,7 @@ const breadcrumbSchema = buildBreadcrumbJsonLd([
           Profile Verification
         </h3>
         <p class="mt-1.5 text-xs leading-relaxed text-slate-700">
-          {agency.verified
+          {agency.claimed && agency.verified
             ? 'This profile was directly verified by the agency team.'
             : 'Sourced from public website documentation. Agency owners can claim this page for free to confirm exact pricing, BAA terms, and view click analytics.'}
         </p>
@@ -405,7 +405,7 @@ const breadcrumbSchema = buildBreadcrumbJsonLd([
           href={`/submit/?claim=${agency.slug}`}
           class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-teal-800 hover:underline"
         >
-          Claim or Update Listing
+          {agency.claimed && agency.verified ? 'Claim or Update Listing' : 'Claim Profile'}
           <Icon name="arrow-right" class="h-3.5 w-3.5" />
         </a>
       </div>
