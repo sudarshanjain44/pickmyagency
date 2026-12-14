@@ -24,5 +24,8 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     userAgent: userAgent.slice(0, 200),
   });
 
-  return Response.redirect(agency.website, 302);
+  return new Response(null, {
+    status: 302,
+    headers: { Location: agency.website },
+  });
 };

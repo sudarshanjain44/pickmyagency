@@ -92,26 +92,38 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const response = await next();
+  let response = await next();
   if (privateRoute) {
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    response = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   }
 
   const ct = response.headers.get('content-type') || '';
   if (ct.includes('text/html')) {
     const origin = (context.site ? context.site.toString() : 'https://pickmyagency.com').replace(/\/$/, '');
-    response.headers.append('Link', `<${origin}/llms.txt>; rel="alternate"; type="text/plain"`);
+    const headers = new Headers(response.headers);
+    headers.append('Link', `<${origin}/llms.txt>; rel="alternate"; type="text/plain"`);
 
     const accept = context.request.headers.get('accept') || '';
     if (!privateRoute && accept.includes('text/markdown')) {
       const html = await response.text();
       const markdown = htmlToMarkdown(html);
-      const headers = new Headers(response.headers);
       headers.set('Content-Type', 'text/markdown; charset=utf-8');
       headers.set('Vary', 'Accept');
       headers.delete('Content-Length');
       return new Response(markdown, { status: response.status, headers });
     }
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   }
   return response;
 });
