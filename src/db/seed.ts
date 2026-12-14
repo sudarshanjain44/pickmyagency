@@ -39,41 +39,52 @@ export async function seedDatabaseIfEmpty(db: MySql2Database<typeof schema>) {
       });
   }
 
-  // 2. Seed agencies if empty
-  const [{ value: agencyCount }] = await db.select({ value: count() }).from(schema.agencies);
-  if (Number(agencyCount) === 0) {
-    for (const a of initialData.agencies) {
-      await db
-        .insert(schema.agencies)
-        .values({
-          slug: a.slug,
-          name: a.name,
-          tagline: a.tagline,
-          website: a.website,
-          logoUrl: a.logo_url || '',
-          headquarters: a.headquarters,
-          city: a.city || '',
-          country: a.country || '',
-          region: a.region,
+  // 2. Sync agencies from snapshot (idempotent)
+  for (const a of initialData.agencies) {
+    const foundedYear = (a as { founded_year?: number | null }).founded_year ?? null;
+    const reviewsJson = (a as { reviews_json?: string | null }).reviews_json ?? null;
+    await db
+      .insert(schema.agencies)
+      .values({
+        slug: a.slug,
+        name: a.name,
+        tagline: a.tagline,
+        website: a.website,
+        logoUrl: a.logo_url || '',
+        headquarters: a.headquarters,
+        city: a.city || '',
+        country: a.country || '',
+        region: a.region,
+        teamSize: a.team_size,
+        foundedYear,
+        minBudget: a.min_budget,
+        hourlyBand: a.hourly_band,
+        verticalsJson: a.verticals_json || '[]',
+        specialtiesJson: a.specialties_json || '[]',
+        claimed: Boolean(a.claimed),
+        verified: Boolean(a.verified),
+        featuredInJson: a.featured_in_json || '[]',
+        summary: a.summary,
+        highlightsJson: a.highlights_json || '[]',
+        reviewsJson,
+        healthcareJson: a.healthcare_json ?? null,
+        aiAgentsJson: a.ai_agents_json ?? null,
+        marketingJson: a.marketing_json ?? null,
+        status: a.status || 'published',
+        createdAt: a.created_at || now,
+        updatedAt: a.updated_at || now,
+      })
+      .onDuplicateKeyUpdate({
+        set: {
           teamSize: a.team_size,
+          foundedYear,
           minBudget: a.min_budget,
           hourlyBand: a.hourly_band,
-          verticalsJson: a.verticals_json || '[]',
-          specialtiesJson: a.specialties_json || '[]',
-          claimed: Boolean(a.claimed),
+          reviewsJson,
           verified: Boolean(a.verified),
-          featuredInJson: a.featured_in_json || '[]',
-          summary: a.summary,
-          highlightsJson: a.highlights_json || '[]',
-          healthcareJson: a.healthcare_json ?? null,
-          aiAgentsJson: a.ai_agents_json ?? null,
-          marketingJson: a.marketing_json ?? null,
-          status: a.status || 'published',
-          createdAt: a.created_at || now,
-          updatedAt: a.updated_at || now,
-        })
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-    }
+          updatedAt: now,
+        },
+      });
   }
 
   // 3. Seed sourcing keywords

@@ -64,6 +64,7 @@ async function initializeTablesAndSeed() {
       country VARCHAR(191) NOT NULL DEFAULT '',
       region VARCHAR(191) NOT NULL,
       team_size VARCHAR(64) NOT NULL,
+      founded_year INT NULL,
       min_budget VARCHAR(64) NOT NULL,
       hourly_band VARCHAR(64) NOT NULL,
       verticals_json TEXT NOT NULL,
@@ -73,6 +74,7 @@ async function initializeTablesAndSeed() {
       featured_in_json TEXT NOT NULL,
       summary MEDIUMTEXT NOT NULL,
       highlights_json MEDIUMTEXT NOT NULL,
+      reviews_json MEDIUMTEXT NULL,
       healthcare_json MEDIUMTEXT NULL,
       ai_agents_json MEDIUMTEXT NULL,
       marketing_json MEDIUMTEXT NULL,
@@ -202,11 +204,17 @@ async function initializeTablesAndSeed() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  try {
-    await pool.query(`ALTER TABLE verticals ADD COLUMN image_url VARCHAR(512) NOT NULL DEFAULT ''`);
-  } catch (err: unknown) {
-    const code = (err as { errno?: number; code?: string })?.errno;
-    if (code !== 1060) throw err;
+  for (const ddl of [
+    `ALTER TABLE verticals ADD COLUMN image_url VARCHAR(512) NOT NULL DEFAULT ''`,
+    `ALTER TABLE agencies ADD COLUMN founded_year INT NULL`,
+    `ALTER TABLE agencies ADD COLUMN reviews_json MEDIUMTEXT NULL`,
+  ]) {
+    try {
+      await pool.query(ddl);
+    } catch (err: unknown) {
+      const code = (err as { errno?: number })?.errno;
+      if (code !== 1060) throw err;
+    }
   }
 
   await seedDatabaseIfEmpty(db);

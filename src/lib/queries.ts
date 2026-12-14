@@ -13,6 +13,7 @@ import {
   type FaqItem,
   type HealthcareMeta,
   type MarketingMeta,
+  type PublicReviewItem,
   type SpecialtyItem,
 } from '../db/schema';
 
@@ -46,6 +47,7 @@ export interface HydratedAgency {
   country: string;
   region: string;
   teamSize: string;
+  foundedYear?: number;
   minBudget: string;
   hourlyBand: string;
   verticals: string[];
@@ -55,6 +57,7 @@ export interface HydratedAgency {
   featuredIn: string[];
   summary: string;
   highlights: string[];
+  reviews: PublicReviewItem[];
   healthcare?: HealthcareMeta;
   aiAgents?: AiAgentsMeta;
   marketing?: MarketingMeta;
@@ -91,6 +94,11 @@ export function hydrateVertical(row: typeof verticals.$inferSelect): HydratedVer
 }
 
 export function hydrateAgency(row: typeof agencies.$inferSelect): HydratedAgency {
+  const marketing = row.marketingJson ? safeParse<MarketingMeta | undefined>(row.marketingJson, undefined) : undefined;
+  const reviews = row.reviewsJson
+    ? safeParse<PublicReviewItem[]>(row.reviewsJson, [])
+    : marketing?.publicReviews ?? [];
+
   return {
     id: row.id,
     slug: row.slug,
@@ -103,6 +111,7 @@ export function hydrateAgency(row: typeof agencies.$inferSelect): HydratedAgency
     country: row.country || '',
     region: row.region,
     teamSize: row.teamSize,
+    foundedYear: row.foundedYear ?? undefined,
     minBudget: row.minBudget,
     hourlyBand: row.hourlyBand,
     verticals: safeParse<string[]>(row.verticalsJson, []),
@@ -112,9 +121,10 @@ export function hydrateAgency(row: typeof agencies.$inferSelect): HydratedAgency
     featuredIn: safeParse<string[]>(row.featuredInJson, []),
     summary: row.summary,
     highlights: safeParse<string[]>(row.highlightsJson, []),
+    reviews,
     healthcare: row.healthcareJson ? safeParse<HealthcareMeta | undefined>(row.healthcareJson, undefined) : undefined,
     aiAgents: row.aiAgentsJson ? safeParse<AiAgentsMeta | undefined>(row.aiAgentsJson, undefined) : undefined,
-    marketing: row.marketingJson ? safeParse<MarketingMeta | undefined>(row.marketingJson, undefined) : undefined,
+    marketing,
     status: row.status as HydratedAgency['status'],
   };
 }
