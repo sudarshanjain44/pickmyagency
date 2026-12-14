@@ -591,8 +591,15 @@ const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenci
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-lg font-bold text-[#111315]">Agencies Manager &amp; Featured Sponsorships</h2>
-              <p class="text-xs text-slate-500">Search agencies, filter by vertical/status, toggle verification, and manage featured placements.</p>
+              <p class="text-xs text-slate-500">Create, edit, verify, feature, or delete any agency in the directory.</p>
             </div>
+            <button
+              type="button"
+              id="open-create-agency-modal"
+              class="rounded-xl bg-[#1E40AF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              + Create Full Agency
+            </button>
           </div>
 
           <!-- Quick Add Agency -->
@@ -642,7 +649,7 @@ const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenci
                   <th class="px-3 py-2.5">Verified</th>
                   <th class="px-3 py-2.5">Featured Slots</th>
                   <th class="px-3 py-2.5">Views / Clicks</th>
-                  <th class="px-3 py-2.5">Save</th>
+                  <th class="px-3 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -689,14 +696,31 @@ const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenci
                       <td class="px-3 py-2.5 font-medium text-slate-700">
                         {counts.views}v / <span class="text-emerald-700">{counts.clicks}c</span>
                       </td>
-                      <td class="px-3 py-2.5">
-                        <button
-                          type="button"
-                          data-ag-save={ag.id}
-                          class="rounded bg-[#1E40AF] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-                        >
-                          Save
-                        </button>
+                      <td class="px-3 py-2.5 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-ag-edit={JSON.stringify(ag)}
+                            class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            data-ag-save={ag.id}
+                            class="rounded bg-[#1E40AF] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            data-ag-delete={ag.id}
+                            data-ag-name={ag.name}
+                            class="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -903,6 +927,160 @@ const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenci
     </div>
   </div>
 
+  <!-- Full Agency Create/Edit Modal -->
+  <div id="agency-crud-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+    <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 id="agency-modal-title" class="text-lg font-extrabold text-[#111315]">Create Agency</h3>
+          <p class="text-xs text-slate-500">Full agency profile, Clutch-grade pricing/team metrics, and public review metadata.</p>
+        </div>
+        <button type="button" id="close-agency-modal" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+          Close
+        </button>
+      </div>
+
+      <form id="agency-crud-form" class="mt-4 space-y-4 text-xs">
+        <input type="hidden" name="id" value="" />
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="font-semibold text-slate-700">Agency Name *</label>
+            <input name="name" type="text" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Website URL *</label>
+            <input name="website" type="url" required placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="font-semibold text-slate-700">Tagline *</label>
+            <input name="tagline" type="text" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Logo URL (optional)</label>
+            <input name="logoUrl" type="text" placeholder="Auto-fetched favicon if blank" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-4">
+          <div>
+            <label class="font-semibold text-slate-700">Headquarters</label>
+            <input name="headquarters" type="text" placeholder="Austin, TX, USA" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">City</label>
+            <input name="city" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Country</label>
+            <input name="country" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Region</label>
+            <input name="region" type="text" placeholder="North America" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-4">
+          <div>
+            <label class="font-semibold text-slate-700">Min Budget</label>
+            <input name="minBudget" type="text" placeholder="$25,000+" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Hourly Band</label>
+            <input name="hourlyBand" type="text" placeholder="$50 - $99 / hr" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Team Size</label>
+            <input name="teamSize" type="text" placeholder="10 - 49" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Founded Year</label>
+            <input name="foundedYear" type="number" min="1950" max="2030" placeholder="2018" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label class="font-semibold text-slate-700">Verticals (comma-separated)</label>
+            <input name="verticals" type="text" placeholder="healthcare, ai-agents" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Specialties (comma-separated)</label>
+            <input name="specialties" type="text" placeholder="ehr-integration-agencies" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Featured Slots (comma-separated)</label>
+            <input name="featuredIn" type="text" placeholder="healthcare" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="font-semibold text-slate-700">Summary</label>
+            <textarea name="summary" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Highlights (one per line)</label>
+            <textarea name="highlights" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+          </div>
+        </div>
+
+        <div class="grid gap-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 sm:grid-cols-4">
+          <div>
+            <label class="font-semibold text-slate-700">Review Source</label>
+            <select name="reviewSource" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2">
+              <option value="">None</option>
+              <option value="Clutch">Clutch</option>
+              <option value="GoodFirms">GoodFirms</option>
+              <option value="Google">Google</option>
+              <option value="Justdial">Justdial</option>
+              <option value="Sortlist">Sortlist</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Rating (e.g. 4.9)</label>
+            <input name="reviewRating" type="number" step="0.1" min="1" max="5" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Review Count</label>
+            <input name="reviewCount" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">Review Note</label>
+            <input name="reviewNote" type="text" placeholder="Verified Clutch reviews" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
+          <div class="flex flex-wrap items-center gap-4">
+            <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold">
+              <option value="published">published</option>
+              <option value="pending">pending</option>
+              <option value="archived">archived</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <input name="verified" type="checkbox" class="h-4 w-4 accent-[#1E40AF]" />
+              Verified
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <input name="claimed" type="checkbox" class="h-4 w-4 accent-[#1E40AF]" />
+              Claimed
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="submit" class="rounded-xl bg-[#1E40AF] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
+              Save Agency
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const tabLabels: Record<string, string> = {
       overview: 'Overview & Analytics',
@@ -1079,6 +1257,144 @@ const maxVerticalAgencies = Math.max(1, ...verticalAnalytics.map((v) => v.agenci
         body: JSON.stringify({ action: 'create', ...payload }),
       });
       if (res.ok) window.location.reload();
+    });
+
+    // Full Agency CRUD Modal (Create / Update) + Delete
+    const crudModal = document.getElementById('agency-crud-modal');
+    const crudForm = document.getElementById('agency-crud-form') as HTMLFormElement | null;
+    const modalTitle = document.getElementById('agency-modal-title');
+
+    function openAgencyModal(agency?: Record<string, any>) {
+      if (!crudModal || !crudForm) return;
+      crudForm.reset();
+      const setVal = (name: string, val: string) => {
+        const el = crudForm.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+        if (el) el.value = val;
+      };
+      const setChecked = (name: string, val: boolean) => {
+        const el = crudForm.elements.namedItem(name) as HTMLInputElement | null;
+        if (el) el.checked = val;
+      };
+
+      if (agency) {
+        if (modalTitle) modalTitle.textContent = `Edit Agency — ${agency.name}`;
+        setVal('id', String(agency.id || ''));
+        setVal('name', agency.name || '');
+        setVal('website', agency.website || '');
+        setVal('tagline', agency.tagline || '');
+        setVal('logoUrl', agency.logoUrl || '');
+        setVal('headquarters', agency.headquarters || '');
+        setVal('city', agency.city || '');
+        setVal('country', agency.country || '');
+        setVal('region', agency.region || '');
+        setVal('minBudget', agency.minBudget || '');
+        setVal('hourlyBand', agency.hourlyBand || '');
+        setVal('teamSize', agency.teamSize || '');
+        setVal('foundedYear', agency.foundedYear ? String(agency.foundedYear) : '');
+        setVal('verticals', Array.isArray(agency.verticals) ? agency.verticals.join(', ') : '');
+        setVal('specialties', Array.isArray(agency.specialties) ? agency.specialties.join(', ') : '');
+        setVal('featuredIn', Array.isArray(agency.featuredIn) ? agency.featuredIn.join(', ') : '');
+        setVal('summary', agency.summary || '');
+        setVal('highlights', Array.isArray(agency.highlights) ? agency.highlights.join('\n') : '');
+        setVal('status', agency.status || 'published');
+        setChecked('verified', Boolean(agency.verified));
+        setChecked('claimed', Boolean(agency.claimed));
+        const rev = Array.isArray(agency.reviews) ? agency.reviews[0] : undefined;
+        setVal('reviewSource', rev?.source || '');
+        setVal('reviewRating', rev?.rating !== undefined ? String(rev.rating) : '');
+        setVal('reviewCount', rev?.reviewCount !== undefined ? String(rev.reviewCount) : '');
+        setVal('reviewNote', rev?.note || '');
+      } else {
+        if (modalTitle) modalTitle.textContent = 'Create New Agency';
+        setVal('id', '');
+        setVal('verticals', 'healthcare');
+        setVal('status', 'published');
+      }
+
+      crudModal.classList.remove('hidden');
+      crudModal.classList.add('flex');
+    }
+
+    document.getElementById('open-create-agency-modal')?.addEventListener('click', () => openAgencyModal());
+    document.getElementById('close-agency-modal')?.addEventListener('click', () => {
+      crudModal?.classList.add('hidden');
+      crudModal?.classList.remove('flex');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ag-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.dataset.agEdit;
+        if (!raw) return;
+        openAgencyModal(JSON.parse(raw));
+      });
+    });
+
+    crudForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(crudForm);
+      const id = Number(fd.get('id'));
+      const reviewSource = String(fd.get('reviewSource') || '').trim();
+      const reviewRatingRaw = String(fd.get('reviewRating') || '').trim();
+      const reviewCountRaw = String(fd.get('reviewCount') || '').trim();
+      const reviewNote = String(fd.get('reviewNote') || '').trim();
+
+      const reviews = reviewSource
+        ? [
+            {
+              source: reviewSource,
+              ...(reviewRatingRaw ? { rating: Number(reviewRatingRaw) } : {}),
+              ...(reviewCountRaw ? { reviewCount: Number(reviewCountRaw) } : {}),
+              ...(reviewNote ? { note: reviewNote } : {}),
+            },
+          ]
+        : [];
+
+      const payload = {
+        action: id ? 'update' : 'create',
+        ...(id ? { id } : {}),
+        name: fd.get('name'),
+        website: fd.get('website'),
+        tagline: fd.get('tagline'),
+        logoUrl: fd.get('logoUrl'),
+        headquarters: fd.get('headquarters'),
+        city: fd.get('city'),
+        country: fd.get('country'),
+        region: fd.get('region'),
+        minBudget: fd.get('minBudget'),
+        hourlyBand: fd.get('hourlyBand'),
+        teamSize: fd.get('teamSize'),
+        foundedYear: fd.get('foundedYear'),
+        verticals: fd.get('verticals'),
+        specialties: fd.get('specialties'),
+        featuredIn: fd.get('featuredIn'),
+        summary: fd.get('summary'),
+        highlights: fd.get('highlights'),
+        status: fd.get('status'),
+        verified: fd.has('verified'),
+        claimed: fd.has('claimed'),
+        reviews,
+      };
+
+      const res = await fetch('/api/admin/agencies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ag-delete]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.agDelete);
+        const name = btn.dataset.agName || `Agency #${id}`;
+        if (!window.confirm(`Delete "${name}" permanently? This cannot be undone.`)) return;
+        const res = await fetch('/api/admin/agencies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id }),
+        });
+        if (res.ok) window.location.reload();
+      });
     });
 
     // Toggle vertical status
