@@ -70,7 +70,7 @@ const currentPath = Astro.url.pathname;
   </head>
   <body class="min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 border-b border-[#E5E4DE] bg-[#F5F4F0]/90 backdrop-blur-md">
-      <div class="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6 lg:px-10">
+      <div class={`flex items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6 ${currentPath.startsWith('/admin') ? 'w-full lg:px-6' : 'mx-auto max-w-[1400px] lg:px-10'}`}>
         <a href="/" class="flex shrink-0 items-center" aria-label="PickMyAgency Home">
           <img
             src="/images/pickmyagency-logo.png"
@@ -253,7 +253,7 @@ const currentPath = Astro.url.pathname;
       <MatchBotWidget />
     )}
 
-    <footer class="mt-20 border-t border-slate-900 bg-[#111315] text-slate-300">
+    <footer class={`${currentPath.startsWith('/admin') ? 'border-t border-slate-800' : 'mt-20 border-t border-slate-900'} bg-[#111315] text-slate-300`}>
       <div class="mx-auto grid max-w-[1400px] gap-8 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10">
         <div>
           <a href="/" class="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-xs" aria-label="PickMyAgency Home">
