@@ -62,7 +62,11 @@ const currentPath = Astro.url.pathname;
     <link
       rel="icon"
       type="image/png"
-      href="/images/pickmyagency-icon.png"
+      href="/images/pickmyagency-icon.png?v=2"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="/images/pickmyagency-icon.png?v=2"
     />
     {validSchemas.map((schema) => (
       <script type="application/ld+json" set:html={JSON.stringify(schema)} />
